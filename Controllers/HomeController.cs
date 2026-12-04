@@ -42,28 +42,57 @@ namespace TechZone.Controllers
 
             ViewData["TechZoneCategories"] = categoryViewModels;
 
+            var featuredProducts = products.Items
+                .Select(MapProduct)
+                .ToList();
+
+            var heroProduct = await ResolveConfiguredProductAsync(homeMedia.HeroProductId)
+                ?? featuredProducts.FirstOrDefault();
+
+            var dealProduct = await ResolveConfiguredProductAsync(homeMedia.DealProductId)
+                ?? featuredProducts.Skip(1).FirstOrDefault()
+                ?? heroProduct;
+
             return View(new HomeViewModel
             {
-                FeaturedProducts = products.Items
-                    .Select(product => new ProductCardViewModel
-                    {
-                        Id = product.Id,
-                        Name = product.Name,
-                        Description = product.Description,
-                        Price = product.Price,
-                        ImageUrl = product.ImageUrl,
-                        CategoryId = product.CategoryId,
-                        CategoryName = product.Category.Name,
-                        Stock = product.Stock,
-                        SalesCount = product.SalesCount
-                    })
-                    .ToList(),
+                FeaturedProducts = featuredProducts,
                 Categories = categoryViewModels,
+                HeroProduct = heroProduct,
+                DealProduct = dealProduct,
+                DealTitle = homeMedia.DealTitle,
+                DealText = homeMedia.DealText,
+                DealDiscountPercent = homeMedia.DealDiscountPercent,
+                DealEndsAt = homeMedia.DealEndsAt,
                 HeroVideoUrl = homeMedia.HeroVideoUrl,
                 HeroPosterUrl = homeMedia.HeroPosterUrl,
                 PromoImageUrl = homeMedia.PromoImageUrl
             });
         }
+
+        private async Task<ProductCardViewModel?> ResolveConfiguredProductAsync(int? productId)
+        {
+            if (productId is not int id)
+            {
+                return null;
+            }
+
+            var product = await _productService.GetProductByIdAsync(id);
+
+            return product is null ? null : MapProduct(product);
+        }
+
+        private static ProductCardViewModel MapProduct(Product product) => new()
+        {
+            Id = product.Id,
+            Name = product.Name,
+            Description = product.Description,
+            Price = product.Price,
+            ImageUrl = product.ImageUrl,
+            CategoryId = product.CategoryId,
+            CategoryName = product.Category?.Name ?? string.Empty,
+            Stock = product.Stock,
+            SalesCount = product.SalesCount
+        };
 
         public IActionResult Privacy()
         {

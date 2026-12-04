@@ -599,6 +599,17 @@ public sealed class TechZoneMagicService : ITechZoneMagicService
             .ToDictionary(group => group.Key, group => group.First());
         var seenProductIds = new HashSet<int>();
         var items = new List<RecommendationItem>();
+        var budget = profile.Budget;
+        var overrunPercent = Math.Clamp(_options.MaxBudgetOverrunPercent, 0m, 100m);
+        var allowedTotal = rules.MaximumTotal is > 0
+            ? GetMaximumTotal(budget, rules.MaximumTotal)
+            : budget is > 0
+                ? decimal.Round(
+                    budget.Value * (1m + (overrunPercent / 100m)),
+                    2,
+                    MidpointRounding.AwayFromZero)
+                : null;
+        var runningTotal = 0m;
 
         foreach (var selected in selection.Produits.Take(maxRecommendations))
         {
@@ -617,10 +628,17 @@ public sealed class TechZoneMagicService : ITechZoneMagicService
                 return null;
             }
 
+            if (allowedTotal.HasValue &&
+                runningTotal + product.Price > allowedTotal.Value)
+            {
+                continue;
+            }
+
             items.Add(MapItem(
                 product,
                 selected.Justification,
                 selected.Role));
+            runningTotal += product.Price;
         }
 
         if (items.Count == 0)
@@ -628,25 +646,9 @@ public sealed class TechZoneMagicService : ITechZoneMagicService
             return null;
         }
 
-        var total = items.Sum(item => item.Price);
-        var budget = profile.Budget;
+        var total = runningTotal;
         var exceedsBudget = false;
         string? notice = null;
-
-        var overrunPercent = Math.Clamp(_options.MaxBudgetOverrunPercent, 0m, 100m);
-        var allowedTotal = rules.MaximumTotal is > 0
-            ? GetMaximumTotal(budget, rules.MaximumTotal)
-            : budget is > 0
-                ? decimal.Round(
-                    budget.Value * (1m + (overrunPercent / 100m)),
-                    2,
-                    MidpointRounding.AwayFromZero)
-                : null;
-
-        if (allowedTotal.HasValue && total > allowedTotal.Value)
-        {
-            return null;
-        }
 
         if (budget is > 0 && total > budget.Value)
         {

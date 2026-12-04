@@ -13,10 +13,15 @@ namespace TechZone.Data
         {
             await SeedAdminAsync(userManager, roleManager);
             await SeedCategoryImagesAsync(dbContext);
+            await SeedLegacyDemoCatalogueAsync(dbContext);
+            await ProductCatalogSeeder.SeedAsync(dbContext);
+            await SeedDemoOrdersAsync(dbContext, userManager);
+        }
 
+        private static async Task SeedLegacyDemoCatalogueAsync(ApplicationDbContext dbContext)
+        {
             if (await dbContext.Products.AnyAsync())
             {
-                await SeedDemoOrdersAsync(dbContext, userManager);
                 return;
             }
 
@@ -196,8 +201,6 @@ namespace TechZone.Data
                 });
 
             await dbContext.SaveChangesAsync();
-
-            await SeedDemoOrdersAsync(dbContext, userManager);
         }
 
         private static async Task SeedCategoryImagesAsync(ApplicationDbContext dbContext)

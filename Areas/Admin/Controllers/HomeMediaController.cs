@@ -28,11 +28,16 @@ namespace TechZone.Areas.Admin.Controllers
             };
 
         private readonly IHomeMediaService _homeMediaService;
+        private readonly IProductService _productService;
         private readonly IWebHostEnvironment _environment;
 
-        public HomeMediaController(IHomeMediaService homeMediaService, IWebHostEnvironment environment)
+        public HomeMediaController(
+            IHomeMediaService homeMediaService,
+            IProductService productService,
+            IWebHostEnvironment environment)
         {
             _homeMediaService = homeMediaService;
+            _productService = productService;
             _environment = environment;
         }
 
@@ -48,7 +53,14 @@ namespace TechZone.Areas.Admin.Controllers
                 HeroVideoUrl = media.HeroVideoUrl,
                 HeroPosterUrl = media.HeroPosterUrl,
                 PromoImageUrl = media.PromoImageUrl,
-                UpdatedAt = media.UpdatedAt == default ? null : media.UpdatedAt
+                HeroProductId = media.HeroProductId,
+                DealProductId = media.DealProductId,
+                DealTitle = media.DealTitle,
+                DealText = media.DealText,
+                DealDiscountPercent = media.DealDiscountPercent,
+                DealEndsAt = media.DealEndsAt,
+                UpdatedAt = media.UpdatedAt == default ? null : media.UpdatedAt,
+                ProductOptions = await LoadProductOptionsAsync()
             });
         }
 
@@ -67,6 +79,7 @@ namespace TechZone.Areas.Admin.Controllers
             if (!ModelState.IsValid)
             {
                 RestoreExisting(model, existing);
+                model.ProductOptions = await LoadProductOptionsAsync();
                 return View(nameof(Index), model);
             }
 
@@ -84,7 +97,16 @@ namespace TechZone.Areas.Admin.Controllers
             var heroPosterUrl = ResolveMediaUrl(existing.HeroPosterUrl, model.HeroPosterUrl, uploadedPoster, model.RemoveHeroPoster);
             var promoImageUrl = ResolveMediaUrl(existing.PromoImageUrl, model.PromoImageUrl, uploadedPromo, model.RemovePromoImage);
 
-            var result = await _homeMediaService.UpdateAsync(heroVideoUrl, heroPosterUrl, promoImageUrl);
+            var result = await _homeMediaService.UpdateAsync(
+                heroVideoUrl,
+                heroPosterUrl,
+                promoImageUrl,
+                model.HeroProductId,
+                model.DealProductId,
+                model.DealTitle,
+                model.DealText,
+                model.DealDiscountPercent,
+                model.DealEndsAt);
 
             if (!result.Succeeded)
             {
@@ -93,6 +115,7 @@ namespace TechZone.Areas.Admin.Controllers
                 DeleteFile(uploadedPromo);
                 ModelState.AddModelError(string.Empty, result.Error ?? "Impossible d'enregistrer les médias.");
                 RestoreExisting(model, existing);
+                model.ProductOptions = await LoadProductOptionsAsync();
                 return View(nameof(Index), model);
             }
 
@@ -110,11 +133,36 @@ namespace TechZone.Areas.Admin.Controllers
             ViewData["AdminSubtitle"] = "Contrôlez la vidéo du hero et les images de la page d'accueil";
         }
 
+        private async Task<IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>> LoadProductOptionsAsync()
+        {
+            var products = await _productService.GetProductsAsync(
+                searchTerm: null,
+                categoryId: null,
+                minPrice: null,
+                maxPrice: null,
+                inStockOnly: false,
+                sort: "name-asc",
+                page: 1,
+                pageSize: 1000);
+
+            return products.Items
+                .Select(product => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(
+                    product.Name,
+                    product.Id.ToString()))
+                .ToList();
+        }
+
         private static void RestoreExisting(AdminHomeMediaViewModel model, HomeMedia existing)
         {
             model.HeroVideoUrl = existing.HeroVideoUrl;
             model.HeroPosterUrl = existing.HeroPosterUrl;
             model.PromoImageUrl = existing.PromoImageUrl;
+            model.HeroProductId = existing.HeroProductId;
+            model.DealProductId = existing.DealProductId;
+            model.DealTitle = existing.DealTitle;
+            model.DealText = existing.DealText;
+            model.DealDiscountPercent = existing.DealDiscountPercent;
+            model.DealEndsAt = existing.DealEndsAt;
             model.UpdatedAt = existing.UpdatedAt == default ? null : existing.UpdatedAt;
         }
 

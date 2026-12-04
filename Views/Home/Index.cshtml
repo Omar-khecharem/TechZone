@@ -43,8 +43,8 @@
     var products = Model.FeaturedProducts;
     var categories = Model.Categories;
 
-    var spotlight = products.FirstOrDefault();
-    var deal = products.ElementAtOrDefault(1) ?? spotlight;
+    var spotlight = Model.HeroProduct;
+    var deal = Model.DealProduct ?? spotlight;
     var picks = products.Take(8).ToList();
 
     var spotlightImageUrl = spotlight is not null
@@ -53,6 +53,11 @@
     var promoImageUrl = string.IsNullOrWhiteSpace(Model.PromoImageUrl)
         ? (deal is not null ? ResolveProductImage(deal.ImageUrl, deal.Name) : null)
         : Model.PromoImageUrl;
+
+    var dealDiscount = Model.DealDiscountPercent;
+    var dealTitle = Model.DealTitle;
+    var dealText = Model.DealText;
+    var dealEndsAt = Model.DealEndsAt;
 
     var marqueeItems = new[]
     {
@@ -206,16 +211,10 @@
                     <span class="hp-kicker">Explorer par univers</span>
                     <h2 class="hp-title" id="hp-cats-title">Trouvez votre prochain essentiel.</h2>
                     <p class="hp-lead">
-                        Quatre univers complémentaires pour composer un environnement
-                        technologique cohérent, pensé pour votre quotidien.
+                        Tous les univers TechZone réunis au même endroit pour composer
+                        un environnement technologique cohérent, pensé pour votre quotidien.
                     </p>
                 </div>
-                <a class="hp-link" asp-controller="Product" asp-action="Index">
-                    Tout le catalogue
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                </a>
             </header>
 
             @if (categories.Count > 0)
@@ -224,18 +223,13 @@
                     @for (var i = 0; i < categories.Count; i++)
                     {
                         var category = categories[i];
-                        var description = category.Description;
-                        if (string.IsNullOrWhiteSpace(description))
-                        {
-                            description = "Une sélection soignée pour votre setup.";
-                        }
 
                         <a class="hp-cat" asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.Id"
-                           data-reveal style="--d:@(i * 70)ms">
+                           data-reveal style="--d:@(i * 60)ms">
                             <span class="hp-cat-media">
                                 @if (!string.IsNullOrWhiteSpace(category.ImageUrl))
                                 {
-                                    <img src="@category.ImageUrl" alt="@category.Name" loading="lazy" />
+                                    <img src="@category.ImageUrl" alt="" loading="lazy" />
                                 }
                                 else
                                 {
@@ -250,20 +244,21 @@
                                     </span>
                                 }
                             </span>
-                            <span class="hp-cat-body">
-                                <span class="hp-cat-top">
-                                    <span class="hp-cat-index" aria-hidden="true">0@(i + 1)</span>
-                                    <span class="hp-cat-name">@category.Name</span>
-                                </span>
-                                <span class="hp-cat-desc">@description</span>
-                            </span>
-                            <span class="hp-cat-arrow" aria-hidden="true">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                                    <path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                </svg>
-                            </span>
+                            <span class="hp-cat-name">@category.Name</span>
                         </a>
                     }
+                    <a class="hp-cat hp-cat-all" asp-controller="Product" asp-action="Index"
+                       data-reveal style="--d:@(categories.Count * 60)ms">
+                        <span class="hp-cat-media">
+                            <span class="hp-cat-all-icon" aria-hidden="true">
+                                <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                                    <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </span>
+                        </span>
+                        <span class="hp-cat-name">Tout le catalogue</span>
+                        <span class="hp-cat-all-note">Voir tous les produits</span>
+                    </a>
                 </div>
             }
             else
@@ -296,13 +291,28 @@
                 <article class="hp-promo hp-promo-feature" data-reveal>
                     <div class="hp-promo-content">
                         <span class="hp-promo-tag">Offre de la semaine</span>
-                        <h3 class="hp-promo-title">Jusqu'à <em>-20%</em> sur la sélection audio&nbsp;&amp;&nbsp;accessoires.</h3>
+                        <h3 class="hp-promo-title">
+                            @if (!string.IsNullOrWhiteSpace(dealTitle))
+                            {
+                                @dealTitle
+                            }
+                            else if (dealDiscount.HasValue)
+                            {
+                                <text>Jusqu'à <em>-@(dealDiscount.Value)%</em> sur une sélection de produits.</text>
+                            }
+                            else
+                            {
+                                <text>Des offres taillées pour vous.</text>
+                            }
+                        </h3>
                         <p class="hp-promo-text">
-                            Casques, claviers et chargeurs à prix réduit. Une sélection limitée,
-                            à saisir tant qu'il en reste.
+                            @(string.IsNullOrWhiteSpace(dealText)
+                                ? "Une sélection limitée, à saisir tant qu'il en reste."
+                                : dealText)
                         </p>
 
-                        <div class="hp-count" data-countdown aria-label="Fin de l'offre">
+                        <div class="hp-count" data-countdown
+                             data-countdown-end="@(dealEndsAt?.ToString("o"))" aria-label="Fin de l'offre">
                             <span class="hp-count-cell"><b data-cd="d">00</b><i>Jours</i></span>
                             <span class="hp-count-sep" aria-hidden="true">:</span>
                             <span class="hp-count-cell"><b data-cd="h">00</b><i>Heures</i></span>
@@ -323,8 +333,11 @@
                     @if (!string.IsNullOrWhiteSpace(promoImageUrl))
                     {
                         <div class="hp-promo-media">
-                            <span class="hp-promo-badge">-20%</span>
-                            <img src="@promoImageUrl" alt="Offre de la semaine" loading="lazy" />
+                            @if (dealDiscount.HasValue)
+                            {
+                                <span class="hp-promo-badge">-@(dealDiscount.Value)%</span>
+                            }
+                            <img src="@promoImageUrl" alt="@(deal?.Name ?? "Offre de la semaine")" loading="lazy" />
                         </div>
                     }
                 </article>

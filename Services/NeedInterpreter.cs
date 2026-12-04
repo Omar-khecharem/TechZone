@@ -28,21 +28,46 @@ public sealed class NeedInterpreter : INeedInterpreter
         ["ordinateurs portables"] = new[]
         {
             "ordinateur portable", "ordinateurs portables", "portable", "portables",
-            "laptop", "laptops", "pc portable", "pc portables", "ordinateur"
+            "laptop", "laptops", "pc portable", "pc portables", "notebook", "notebooks",
+            "ultrabook", "ultrabooks", "macbook", "macbooks", "ordinateur", "ordinateurs",
+            "pc"
         },
         ["smartphones"] = new[]
         {
             "smartphone", "smartphones", "telephone", "telephones", "mobile",
-            "mobiles", "phone", "iphone", "android"
+            "mobiles", "phone", "phones", "iphone", "iphones", "android",
+            "galaxy", "pixel", "redmi", "xiaomi"
         },
         ["accessoires"] = new[]
         {
-            "accessoire", "accessoires", "clavier", "claviers", "souris", "casque",
-            "casques", "chargeur", "chargeurs", "ecouteurs"
+            "accessoire", "accessoires", "casque", "casques", "ecouteur", "ecouteurs",
+            "chargeur", "chargeurs", "powerbank", "power bank", "batterie", "batteries",
+            "webcam", "webcams", "ssd portable", "disque externe", "disque dur externe",
+            "enceinte", "enceintes"
         },
         ["ecrans"] = new[]
         {
-            "ecran", "ecrans", "moniteur", "moniteurs", "display", "displays"
+            "ecran", "ecrans", "moniteur", "moniteurs", "monitor", "monitors",
+            "display", "displays"
+        },
+        ["claviers souris"] = new[]
+        {
+            "clavier", "claviers", "souris", "keyboard", "keyboards", "mouse", "mice",
+            "clavier mecanique", "claviers mecaniques", "clavier gaming", "souris gaming"
+        },
+        ["composants pc"] = new[]
+        {
+            "composant", "composants", "processeur", "processeurs", "cpu",
+            "carte graphique", "cartes graphiques", "gpu", "ram", "memoire", "memoires",
+            "ssd", "ssds", "nvme", "alimentation", "alimentations", "boitier", "boitiers",
+            "carte mere", "cartes meres", "motherboard", "ventilateur", "ventilateurs",
+            "watercooling"
+        },
+        ["reseau peripheriques"] = new[]
+        {
+            "reseau", "reseaux", "routeur", "routeurs", "wifi", "wi fi", "switch",
+            "switches", "repeteur", "repeteurs", "ethernet", "rj45", "nas",
+            "cable reseau", "cables reseau"
         }
     };
 

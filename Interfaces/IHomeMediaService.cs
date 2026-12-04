@@ -10,6 +10,12 @@ namespace TechZone.Interfaces
         Task<AdminOperationResult> UpdateAsync(
             string? heroVideoUrl,
             string? heroPosterUrl,
-            string? promoImageUrl);
+            string? promoImageUrl,
+            int? heroProductId,
+            int? dealProductId,
+            string? dealTitle,
+            string? dealText,
+            int? dealDiscountPercent,
+            DateTime? dealEndsAt);
     }
 }

@@ -321,9 +321,29 @@ namespace TechZone.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("DealDiscountPercent")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DealEndsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DealProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DealText")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("DealTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("HeroPosterUrl")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("HeroProductId")
+                        .HasColumnType("int");
 
                     b.Property<string>("HeroVideoUrl")
                         .HasMaxLength(500)

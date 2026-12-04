@@ -123,6 +123,8 @@ namespace TechZone.Data
                 entity.Property(media => media.HeroVideoUrl).HasMaxLength(500);
                 entity.Property(media => media.HeroPosterUrl).HasMaxLength(500);
                 entity.Property(media => media.PromoImageUrl).HasMaxLength(500);
+                entity.Property(media => media.DealTitle).HasMaxLength(200);
+                entity.Property(media => media.DealText).HasMaxLength(300);
             });
         }
     }

@@ -1245,13 +1245,18 @@
   var countdown = document.querySelector('[data-countdown]');
 
   if (countdown) {
-    var target = new Date();
-    var daysUntilSunday = (7 - target.getDay()) % 7;
-    target.setDate(target.getDate() + daysUntilSunday);
-    target.setHours(23, 59, 59, 999);
+    var configuredEnd = countdown.getAttribute('data-countdown-end');
+    var target = configuredEnd ? new Date(configuredEnd) : null;
 
-    if (target.getTime() <= Date.now()) {
-      target.setDate(target.getDate() + 7);
+    if (!target || isNaN(target.getTime())) {
+      target = new Date();
+      var daysUntilSunday = (7 - target.getDay()) % 7;
+      target.setDate(target.getDate() + daysUntilSunday);
+      target.setHours(23, 59, 59, 999);
+
+      if (target.getTime() <= Date.now()) {
+        target.setDate(target.getDate() + 7);
+      }
     }
 
     var cells = {

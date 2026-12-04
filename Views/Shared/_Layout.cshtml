@@ -26,16 +26,12 @@
 
     <div class="tz-announcement" aria-label="Annonces TechZone">
         <div class="tz-container tz-announcement-inner">
-            <svg class="tz-announcement-symbol" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2l1.7 6.3L20 10l-6.3 1.7L12 18l-1.7-6.3L4 10l6.3-1.7z" fill="currentColor" />
-            </svg>
+            <span class="tz-announcement-dot" aria-hidden="true"></span>
             <div class="tz-announcement-track" data-announcement>
                 <span class="tz-announcement-msg is-active"><b>Livraison offerte</b> dès 300 DT d'achat.</span>
                 <span class="tz-announcement-msg">Paiement à la livraison partout en Tunisie.</span>
-                <span class="tz-announcement-msg">Garantie officielle 12 mois sur les produits éligibles.</span>
-                <span class="tz-announcement-msg">Support client 7j/7 — réponse en moins de 24h.</span>
+                <span class="tz-announcement-msg">Garantie officielle 12 mois.</span>
             </div>
-            <span class="tz-announcement-mark" aria-hidden="true">TZ — 2026</span>
         </div>
     </div>
 
@@ -154,10 +150,34 @@
             </form>
 
             <nav class="tz-mobile-nav" aria-label="Navigation mobile">
-                <a asp-area="" asp-controller="Home" asp-action="Index">Accueil</a>
-                <a asp-area="" asp-controller="Product" asp-action="Index">Catalogue</a>
-                <a asp-area="" asp-controller="TechZoneMagic" asp-action="Index">TechZoneMagic</a>
-                <a asp-area="" asp-controller="Cart" asp-action="Index">Panier</a>
+                <a asp-area="" asp-controller="Home" asp-action="Index">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                    </svg>
+                    <span>Accueil</span>
+                </a>
+                <a asp-area="" asp-controller="Product" asp-action="Index">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="4" y="4" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8" />
+                        <rect x="13" y="4" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8" />
+                        <rect x="4" y="13" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8" />
+                        <rect x="13" y="13" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.8" />
+                    </svg>
+                    <span>Catalogue</span>
+                </a>
+                <a asp-area="" asp-controller="TechZoneMagic" asp-action="Index">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 2.8l1.7 6.2L20 10.7l-6.3 1.7L12 18.6l-1.7-6.2L4 10.7l6.3-1.7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                    </svg>
+                    <span>TechZoneMagic</span>
+                </a>
+                <a asp-area="" asp-controller="Cart" asp-action="Index">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M6 8h12l-1 12H7L6 8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                        <path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                    <span>Panier</span>
+                </a>
             </nav>
 
             <div class="tz-mobile-categories">

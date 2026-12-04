@@ -18,6 +18,56 @@
 
         <div class="adm-form-grid">
             <div class="adm-field is-full">
+                <h3 class="adm-card-title">Mise en avant &amp; offre de la semaine</h3>
+                <p class="adm-card-sub">Le produit du hero et l'offre de la semaine sont affichés sur la page d'accueil.</p>
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" asp-for="HeroProductId"></label>
+                <select class="adm-input" asp-for="HeroProductId" asp-items="Model.ProductOptions">
+                    <option value="">— Aucun (premier produit) —</option>
+                </select>
+                <span class="adm-field-error" asp-validation-for="HeroProductId"></span>
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" asp-for="DealProductId"></label>
+                <select class="adm-input" asp-for="DealProductId" asp-items="Model.ProductOptions">
+                    <option value="">— Aucun (deuxième produit) —</option>
+                </select>
+                <span class="adm-field-error" asp-validation-for="DealProductId"></span>
+            </div>
+
+            <div class="adm-field is-full">
+                <label class="adm-label" asp-for="DealTitle"></label>
+                <input class="adm-input" asp-for="DealTitle" placeholder="Jusqu'à -20% sur la sélection audio & accessoires." />
+                <span class="adm-field-error" asp-validation-for="DealTitle"></span>
+            </div>
+
+            <div class="adm-field is-full">
+                <label class="adm-label" asp-for="DealText"></label>
+                <textarea class="adm-input" asp-for="DealText" rows="2" placeholder="Casques, claviers et chargeurs à prix réduit. Une sélection limitée, à saisir tant qu'il en reste."></textarea>
+                <span class="adm-field-error" asp-validation-for="DealText"></span>
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" asp-for="DealDiscountPercent"></label>
+                <input class="adm-input" asp-for="DealDiscountPercent" type="number" min="0" max="100" placeholder="20" />
+                <span class="adm-field-error" asp-validation-for="DealDiscountPercent"></span>
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" asp-for="DealEndsAt"></label>
+                <input class="adm-input" asp-for="DealEndsAt" type="datetime-local" />
+                <span class="adm-field-error" asp-validation-for="DealEndsAt"></span>
+            </div>
+
+            <div class="adm-field is-full">
+                <h3 class="adm-card-title">Médias</h3>
+                <p class="adm-card-sub">La vidéo du hero et les images sont publiées immédiatement en boutique.</p>
+            </div>
+
+            <div class="adm-field is-full">
                 <label class="adm-label" asp-for="HeroVideoUrl"></label>
                 <input class="adm-input" asp-for="HeroVideoUrl" placeholder="/uploads/home/videos/hero.mp4" />
                 <span class="adm-field-error" asp-validation-for="HeroVideoUrl"></span>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Réseau et périphériques">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#030b16"/>
+      <stop offset="1" stop-color="#0a2a4a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.8" cy="0.2" r="0.85">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity=".06"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <rect width="800" height="500" fill="url(#grid)"/>
+  <rect width="800" height="500" fill="url(#glow)"/>
+  <g fill="none" stroke="#e0f2fe" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="244" y="282" width="312" height="96" rx="16"/>
+    <path d="M400 282v-44"/>
+    <path d="M356 196a62 62 0 0 1 88 0"/>
+    <path d="M324 164a108 108 0 0 1 152 0"/>
+    <path d="M292 132a154 154 0 0 1 216 0"/>
+    <path d="M292 330h32M348 330h32M404 330h32M460 330h32" stroke-opacity=".6"/>
+  </g>
+  <g fill="#7dd3fc" opacity=".85">
+    <circle cx="640" cy="150" r="6"/>
+    <circle cx="668" cy="178" r="3.5"/>
+  </g>
+</svg>

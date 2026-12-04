@@ -1,10 +1,36 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace TechZone.ViewModels.Admin
 {
     public class AdminHomeMediaViewModel
     {
+        public IReadOnlyList<SelectListItem> ProductOptions { get; set; } =
+            Array.Empty<SelectListItem>();
+
+        [Display(Name = "Produit mis en avant dans le hero")]
+        public int? HeroProductId { get; set; }
+
+        [Display(Name = "Produit de l'offre de la semaine")]
+        public int? DealProductId { get; set; }
+
+        [StringLength(200)]
+        [Display(Name = "Titre de l'offre de la semaine")]
+        public string? DealTitle { get; set; }
+
+        [StringLength(300)]
+        [Display(Name = "Texte de l'offre de la semaine")]
+        public string? DealText { get; set; }
+
+        [Range(0, 100, ErrorMessage = "La remise doit être comprise entre 0 et 100 %.")]
+        [Display(Name = "Remise affichée (%)")]
+        public int? DealDiscountPercent { get; set; }
+
+        [Display(Name = "Fin de l'offre")]
+        [DataType(DataType.DateTime)]
+        public DateTime? DealEndsAt { get; set; }
+
         [StringLength(500)]
         [Display(Name = "URL de la vidéo du hero")]
         public string? HeroVideoUrl { get; set; }

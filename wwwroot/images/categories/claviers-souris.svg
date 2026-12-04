@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Claviers et souris">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0620"/>
+      <stop offset="1" stop-color="#2a1558"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.8" cy="0.2" r="0.85">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity=".06"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <rect width="800" height="500" fill="url(#grid)"/>
+  <rect width="800" height="500" fill="url(#glow)"/>
+  <g fill="none" stroke="#ede9fe" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="196" y="228" width="300" height="132" rx="16"/>
+    <path d="M236 268h44M300 268h44M364 268h44M236 312h172M420 312h32"/>
+    <path d="M536 250c-30 0-54 25-54 56v34c0 20 15 32 34 32h40c19 0 34-12 34-32v-34c0-31-24-56-54-56z"/>
+    <path d="M536 268v48"/>
+  </g>
+  <g fill="#c4b5fd" opacity=".85">
+    <circle cx="640" cy="150" r="6"/>
+    <circle cx="668" cy="178" r="3.5"/>
+  </g>
+</svg>

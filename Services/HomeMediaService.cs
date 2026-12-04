@@ -27,7 +27,13 @@ namespace TechZone.Services
         public async Task<AdminOperationResult> UpdateAsync(
             string? heroVideoUrl,
             string? heroPosterUrl,
-            string? promoImageUrl)
+            string? promoImageUrl,
+            int? heroProductId,
+            int? dealProductId,
+            string? dealTitle,
+            string? dealText,
+            int? dealDiscountPercent,
+            DateTime? dealEndsAt)
         {
             var media = await _dbContext.HomeMedia.FirstOrDefaultAsync();
 
@@ -40,6 +46,12 @@ namespace TechZone.Services
             media.HeroVideoUrl = Normalize(heroVideoUrl);
             media.HeroPosterUrl = Normalize(heroPosterUrl);
             media.PromoImageUrl = Normalize(promoImageUrl);
+            media.HeroProductId = heroProductId;
+            media.DealProductId = dealProductId;
+            media.DealTitle = Normalize(dealTitle);
+            media.DealText = Normalize(dealText);
+            media.DealDiscountPercent = dealDiscountPercent;
+            media.DealEndsAt = dealEndsAt;
             media.UpdatedAt = DateTime.UtcNow;
 
             await _dbContext.SaveChangesAsync();
