@@ -1,0 +1,612 @@
+@model TechZoneMagicViewModel
+@using TechZone.Models.Recommendations
+@{
+    ViewData["Title"] = "TechZoneMagic";
+
+    var result = Model.Result;
+    var magicUrl = Url.Action("Index", "TechZoneMagic") ?? "/TechZoneMagic";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var remainingValue = result?.Remaining is decimal remaining ? Math.Abs(remaining) : 0m;
+    var modeLabel = result?.IsAi == true
+        ? "Recommandation IA"
+        : result?.IsFallback == true
+            ? "Sélection de secours"
+            : "Aucun résultat";
+    var canAdjust = Model.CanAdjust;
+    var canReduce = Model.CanReduce;
+    var initiallySelected = result?.Items.Count(item => item.IsInStock) ?? 0;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/techzone-magic.css" asp-append-version="true" />
+}
+
+<div class="tm-page">
+    <div class="tz-container">
+        <nav class="cat-breadcrumb tm-breadcrumb" aria-label="Fil d'Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>TechZoneMagic</span>
+        </nav>
+
+        <section class="tm-hero" aria-labelledby="tm-title">
+            <div class="tm-hero-copy">
+                <span class="tm-eyebrow">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 2.8l1.7 6.2L20 10.7l-6.3 1.7L12 18.6l-1.7-6.2L4 10.7l6.3-1.7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                    </svg>
+                    Technologie assistée
+                </span>
+                <h1 class="tm-title" id="tm-title">Votre besoin, <em>la bonne sélection.</em></h1>
+                <p class="tm-lead">
+                    Décrivez ce que vous cherchez et votre budget. TechZoneMagic analyse le catalogue
+                    réel et vous propose une sélection cohérente, avec les prix et les stocks vérifiés.
+                </p>
+
+                <ul class="tm-hero-points">
+                    <li>
+                        <span class="tm-point-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                <path d="M12 3.5 5 6.5v5.2c0 4.2 2.9 7.4 7 8.8 4.1-1.4 7-4.6 7-8.8V6.5l-7-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                                <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Produits réels</strong>
+                            <span>Prix, disponibilité et fiches issues du catalogue TechZone.</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="tm-point-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                <path d="M4 7h16M4 12h10M4 17h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Budget contrôlé</strong>
+                            <span>Le total est calculé côté serveur, pas par l'intelligence artificielle.</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="tm-point-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                <path d="M12 20s-7-4.4-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7 2.7C19 15.6 12 20 12 20Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Choix expliqué</strong>
+                            <span>Chaque produit est accompagné d'une justification claire.</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="tm-form-card" id="tm-form">
+                <div class="tm-form-head">
+                    <span class="tm-form-kicker">Votre recherche</span>
+                    <h2 class="tm-form-title">Que recherchez-vous ?</h2>
+                    <p class="tm-form-subtitle">Plus votre besoin est précis, plus la sélection sera pertinente.</p>
+                </div>
+
+                <form class="tm-form" asp-action="Index" method="post" data-magic-form>
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="tm-validation" role="alert"></div>
+
+                    <div class="tm-field">
+                        <label class="tm-label" asp-for="Need">
+                            @Html.DisplayNameFor(model => model.Need)
+                            <span class="tm-required" aria-hidden="true">*</span>
+                        </label>
+                        <textarea class="tm-control tm-textarea"
+                                  asp-for="Need"
+                                  rows="4"
+                                  maxlength="500"
+                                  autocomplete="off"
+                                  placeholder="Ex. : un ordinateur portable léger pour les études et la bureautique, avec une bonne autonomie."
+                                  aria-describedby="tm-need-help"
+                                  aria-required="true"
+                                  required></textarea>
+                        <span class="tm-help" id="tm-need-help">Budget, usage, préférences : donnez les informations essentielles.</span>
+                        <span class="tm-error" asp-validation-for="Need"></span>
+                    </div>
+
+                    <div class="tm-field">
+                        <label class="tm-label" asp-for="Budget">
+                            @Html.DisplayNameFor(model => model.Budget)
+                            <span class="tm-required" aria-hidden="true">*</span>
+                        </label>
+                        <div class="tm-budget-input">
+                            <input class="tm-control"
+                                   asp-for="Budget"
+                                   type="text"
+                                   inputmode="decimal"
+                                   autocomplete="off"
+                                   placeholder="1500"
+                                   aria-describedby="tm-budget-help"
+                                   aria-required="true"
+                                   required />
+                            <span class="tm-budget-suffix" aria-hidden="true">DT</span>
+                        </div>
+                        <span class="tm-help" id="tm-budget-help">Indiquez un montant compris entre 1 et 1 000 000 DT.</span>
+                        <span class="tm-error" asp-validation-for="Budget"></span>
+                    </div>
+
+                    <button class="tm-submit" type="submit" data-magic-submit>
+                        <span class="tm-submit-label">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M12 2.8l1.7 6.2L20 10.7l-6.3 1.7L12 18.6l-1.7-6.2L4 10.7l6.3-1.7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                            </svg>
+                            Générer ma sélection
+                        </span>
+                        <span class="tm-submit-loading" aria-hidden="true">
+                            <span class="tm-spinner"></span>
+                            Analyse en cours…
+                        </span>
+                    </button>
+
+                    <p class="tm-form-note">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <rect x="5" y="10.5" width="14" height="9.5" rx="2.6" stroke="currentColor" stroke-width="1.9" />
+                            <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                        </svg>
+                        Vos informations restent sur TechZone. Aucun secret Cloudflare n'est exposé au navigateur.
+                    </p>
+                </form>
+            </div>
+        </section>
+
+        @if (result is null && !Model.HasSearched)
+        {
+            <section class="tm-initial" aria-labelledby="tm-initial-title">
+                <div class="tm-initial-head">
+                    <span class="tm-kicker">Comment ça marche</span>
+                    <h2 id="tm-initial-title">Une sélection en trois étapes</h2>
+                    <p>TechZoneMagic combine votre besoin, votre budget et les données réelles du catalogue.</p>
+                </div>
+
+                <ol class="tm-steps">
+                    <li>
+                        <span class="tm-step-number">01</span>
+                        <h3>Décrivez votre besoin</h3>
+                        <p>Usage, catégorie, contraintes : quelques phrases suffisent pour cadrer la recherche.</p>
+                    </li>
+                    <li>
+                        <span class="tm-step-number">02</span>
+                        <h3>Fixez votre budget</h3>
+                        <p>Le moteur vérifie les prix et recalcule le total côté serveur avant de valider.</p>
+                    </li>
+                    <li>
+                        <span class="tm-step-number">03</span>
+                        <h3>Recevez votre sélection</h3>
+                        <p>Chaque produit est expliqué, disponible en stock et relié à sa fiche complète.</p>
+                    </li>
+                </ol>
+            </section>
+        }
+        else if (result is not null)
+        {
+            <section class="tm-results" id="resultats" aria-labelledby="tm-results-title">
+                <div class="tm-results-head">
+                    <div>
+                        <span class="tm-results-kicker @(result.IsFallback ? "is-fallback" : null)">
+                            @modeLabel
+                        </span>
+                        <h2 class="tm-results-title" id="tm-results-title">
+                            @(result.HasItems ? "Votre sélection TechZoneMagic" : "Aucune sélection fiable")
+                        </h2>
+                        <p class="tm-results-summary">@result.Summary</p>
+                    </div>
+
+                    <a class="tm-edit-link" href="#tm-form">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                            <path d="m13.8 6.2 3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                        </svg>
+                        Modifier ma recherche
+                    </a>
+                </div>
+
+                @if (result.Changes is { } changes)
+                {
+                    <section class="tm-changes" aria-labelledby="tm-changes-title">
+                        <div class="tm-changes-head">
+                            <span class="tm-changes-kicker">Ajustement appliqué</span>
+                            <h3 id="tm-changes-title">@changes.AdjustmentLabel</h3>
+                        </div>
+
+                        <div class="tm-changes-grid">
+                            @if (changes.HasKeptProducts)
+                            {
+                                <div class="tm-change-group is-kept">
+                                    <h4>Conservés</h4>
+                                    <ul>
+                                        @foreach (var product in changes.KeptProducts)
+                                        {
+                                            <li>
+                                                <a asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId">@product.Name</a>
+                                                <span>@product.Price.ToString("N2") DT</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+
+                            @if (changes.HasReplacedProducts)
+                            {
+                                <div class="tm-change-group is-replaced">
+                                    <h4>Remplacés</h4>
+                                    <ul>
+                                        @foreach (var product in changes.ReplacedProducts)
+                                        {
+                                            <li>
+                                                <span>@product.Name</span>
+                                                <span>@product.Price.ToString("N2") DT</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+
+                            @if (changes.HasRemovedProducts)
+                            {
+                                <div class="tm-change-group is-removed">
+                                    <h4>Retirés</h4>
+                                    <ul>
+                                        @foreach (var product in changes.RemovedProducts)
+                                        {
+                                            <li>
+                                                <span>@product.Name</span>
+                                                <span>@product.Price.ToString("N2") DT</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+
+                            @if (changes.HasAddedProducts)
+                            {
+                                <div class="tm-change-group is-added">
+                                    <h4>Nouveaux</h4>
+                                    <ul>
+                                        @foreach (var product in changes.AddedProducts)
+                                        {
+                                            <li>
+                                                <a asp-controller="Product" asp-action="Details" asp-route-id="@product.ProductId">@product.Name</a>
+                                                <span>@product.Price.ToString("N2") DT</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="tm-changes-totals">
+                            <span>Avant <strong>@changes.PreviousTotal.ToString("N2") DT</strong></span>
+                            <span>Après <strong>@changes.NewTotal.ToString("N2") DT</strong></span>
+                            <span class="@(changes.PriceDifference < 0 ? "is-down" : changes.PriceDifference > 0 ? "is-up" : "is-neutral")">
+                                Différence
+                                <strong>
+                                    @(changes.PriceDifference < 0 ? "−" : changes.PriceDifference > 0 ? "+" : "")@Math.Abs(changes.PriceDifference).ToString("N2") DT
+                                </strong>
+                            </span>
+                        </div>
+                    </section>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(result.Notice))
+                {
+                    <div class="tm-notice @(result.IsFallback ? "is-fallback" : "is-warning")" role="status">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 3.5 21 20H3L12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                            <path d="M12 9v5M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                        </svg>
+                        <span>@result.Notice</span>
+                    </div>
+                }
+
+                @if (result.HasItems)
+                {
+                    <div class="tm-budget-summary" aria-label="Résumé budgétaire">
+                        <div class="tm-budget-stat">
+                            <span>Budget initial</span>
+                            <strong>@(result.Budget.HasValue ? result.Budget.Value.ToString("N2") + " DT" : "Non précisé")</strong>
+                        </div>
+                        <div class="tm-budget-stat">
+                            <span>Total de la sélection</span>
+                            <strong>@result.Total.ToString("N2") DT</strong>
+                        </div>
+                        <div class="tm-budget-stat @(result.ExceedsBudget ? "is-warning" : "is-positive")">
+                            <span>@(result.ExceedsBudget ? "Dépassement" : "Reste disponible")</span>
+                            <strong>
+                                @(result.Remaining.HasValue
+                                    ? remainingValue.ToString("N2") + " DT"
+                                    : "—")
+                            </strong>
+                        </div>
+                    </div>
+
+                    <p class="tm-global-explanation">@result.GlobalExplanation</p>
+
+                    @if (canAdjust)
+                    {
+                        <section class="tm-adjust" aria-labelledby="tm-adjust-title">
+                            <div class="tm-adjust-head">
+                                <span class="tm-kicker">Affiner</span>
+                                <h3 id="tm-adjust-title">Pas encore tout à fait ?</h3>
+                                <p>Modifiez cette sélection sans repartir de zéro. Le contexte et le budget sont conservés.</p>
+                            </div>
+
+                            <div class="tm-adjust-quick">
+                                <form class="tm-adjust-form" asp-action="Adjust" method="post" data-magic-adjust-form>
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="Kind" value="@MagicAdjustmentKind.Cheaper" />
+                                    <button class="tm-chip" type="submit">Moins cher</button>
+                                </form>
+
+                                <form class="tm-adjust-form" asp-action="Adjust" method="post" data-magic-adjust-form>
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="Kind" value="@MagicAdjustmentKind.MorePowerful" />
+                                    <button class="tm-chip" type="submit">Plus performant</button>
+                                </form>
+
+                                <form class="tm-adjust-form" asp-action="Adjust" method="post" data-magic-adjust-form>
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="Kind" value="@MagicAdjustmentKind.FewerProducts" />
+                                    <button class="tm-chip"
+                                            type="submit"
+                                            disabled="@(canReduce ? null : "disabled")"
+                                            aria-disabled="@(canReduce ? null : "true")">
+                                        Moins de produits
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="tm-adjust-forms">
+                                <form class="tm-adjust-form" asp-action="Adjust" method="post" data-magic-adjust-form>
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="Kind" value="@MagicAdjustmentKind.NewBudget" />
+                                    <label class="tm-adjust-label" for="tm-new-budget">Nouveau budget</label>
+                                    <div class="tm-adjust-inline">
+                                        <div class="tm-budget-input">
+                                            <input class="tm-control"
+                                                   id="tm-new-budget"
+                                                   name="NewBudget"
+                                                   type="text"
+                                                   inputmode="decimal"
+                                                   autocomplete="off"
+                                                   placeholder="1500"
+                                                   required />
+                                            <span class="tm-budget-suffix" aria-hidden="true">DT</span>
+                                        </div>
+                                        <button class="tm-adjust-submit" type="submit">Appliquer</button>
+                                    </div>
+                                </form>
+
+                                @if (Model.Categories.Count > 0)
+                                {
+                                    <form class="tm-adjust-form" asp-action="Adjust" method="post" data-magic-adjust-form>
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="Kind" value="@MagicAdjustmentKind.ChangeCategory" />
+                                        <label class="tm-adjust-label" for="tm-category">Autre catégorie</label>
+                                        <div class="tm-adjust-inline">
+                                            <select class="tm-control" id="tm-category" name="CategoryId" required>
+                                                <option value="">Choisir une catégorie</option>
+                                                @foreach (var category in Model.Categories)
+                                                {
+                                                    <option value="@category.Id">@category.Name</option>
+                                                }
+                                            </select>
+                                            <button class="tm-adjust-submit" type="submit">Changer</button>
+                                        </div>
+                                    </form>
+                                }
+                            </div>
+
+                            <p class="tm-adjust-hint">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M12 3.5 5 6.5v5.2c0 4.2 2.9 7.4 7 8.8 4.1-1.4 7-4.6 7-8.8V6.5l-7-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                                    <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                Chaque ajustement vérifie à nouveau les stocks, les prix et le budget côté serveur.
+                            </p>
+                        </section>
+                    }
+
+                    @if (isAuthenticated)
+                    {
+                        <form id="tm-selection-form"
+                              class="tm-selection"
+                              asp-controller="Cart"
+                              asp-action="AddSelection"
+                              method="post"
+                              data-magic-selection-form>
+                            @Html.AntiForgeryToken()
+
+                            <div class="tm-selection-bar">
+                                <div class="tm-selection-copy">
+                                    <span class="tm-selection-kicker">Ajout groupé</span>
+                                    <p>
+                                        <strong data-magic-selection-count>@initiallySelected</strong>
+                                        <span data-magic-selection-noun>@(initiallySelected > 1 ? "produits sélectionnés" : "produit sélectionné")</span>
+                                        <span class="tm-selection-help">Décochez un produit pour le retirer de l’ajout groupé.</span>
+                                    </p>
+                                </div>
+
+                                <div class="tm-selection-actions">
+                                    <a class="tm-cart-link" asp-controller="Cart" asp-action="Index">Voir mon panier</a>
+                                    <button class="tm-selection-toggle" type="button" data-magic-select-all>Tout sélectionner</button>
+                                    <button class="tm-selection-toggle" type="button" data-magic-select-none>Tout désélectionner</button>
+                                    <button class="tm-batch-add" type="submit" data-magic-selection-submit>
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                            <path d="M6 8h12l-1 12H7L6 8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                                            <path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                                        </svg>
+                                        <span data-magic-selection-submit-label>Ajouter la sélection</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="tm-selection-feedback"
+                                 data-magic-selection-feedback
+                                 role="status"
+                                 aria-live="polite"
+                                 hidden></div>
+                        </form>
+                    }
+
+                    <div class="tm-grid">
+                        @foreach (var item in result.Items)
+                        {
+                            <article class="tm-card">
+                                <a class="tm-card-media"
+                                   asp-controller="Product"
+                                   asp-action="Details"
+                                   asp-route-id="@item.ProductId"
+                                   aria-label="Voir la fiche de @item.Name">
+                                    <img src="@item.ImageUrl" alt="@item.Name" loading="lazy" decoding="async" />
+                                    @if (!string.IsNullOrWhiteSpace(item.Role))
+                                    {
+                                        <span class="tm-card-role">@item.Role</span>
+                                    }
+                                </a>
+
+                                <div class="tm-card-body">
+                                    @if (isAuthenticated)
+                                    {
+                                        <label class="tm-card-select">
+                                            <input type="checkbox"
+                                                   name="productIds"
+                                                   value="@item.ProductId"
+                                                   form="tm-selection-form"
+                                                   data-magic-product-select
+                                                   checked="@(item.IsInStock ? "checked" : null)"
+                                                   disabled="@(item.IsInStock ? null : "disabled")" />
+                                            <span class="tm-card-select-box" aria-hidden="true"></span>
+                                            <span data-magic-select-label>@(item.IsInStock ? "Inclus dans l’ajout groupé" : "Indisponible")</span>
+                                        </label>
+                                    }
+
+                                    <div class="tm-card-topline">
+                                        <span class="tm-card-cat">@item.CategoryName</span>
+                                        <span class="tm-card-stock @(item.IsInStock ? "is-in" : "is-out")">
+                                            <span class="tm-card-stock-dot" aria-hidden="true"></span>
+                                            @(item.IsInStock ? "En stock" : "Rupture")
+                                        </span>
+                                    </div>
+
+                                    <h3 class="tm-card-name">
+                                        <a asp-controller="Product"
+                                           asp-action="Details"
+                                           asp-route-id="@item.ProductId">@item.Name</a>
+                                    </h3>
+
+                                    <p class="tm-card-justification">@item.Justification</p>
+
+                                    <div class="tm-card-meta">
+                                        <span class="tm-card-price">@item.Price.ToString("N2") TND</span>
+                                        <a class="tm-card-link"
+                                           asp-controller="Product"
+                                           asp-action="Details"
+                                           asp-route-id="@item.ProductId">
+                                            Fiche produit
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                            </svg>
+                                        </a>
+                                    </div>
+
+                                    <div class="tm-card-actions">
+                                        @if (!item.IsInStock)
+                                        {
+                                            <span class="tm-add is-disabled" aria-disabled="true">
+                                                Rupture de stock
+                                            </span>
+                                        }
+                                        else if (isAuthenticated)
+                                        {
+                                            <form class="tm-add-form"
+                                                  asp-controller="Cart"
+                                                  asp-action="Add"
+                                                  method="post"
+                                                  data-magic-add-form>
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                                <input type="hidden" name="returnUrl" value="@magicUrl" />
+                                                <button class="tm-add" type="submit">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                        <path d="M6 8h12l-1 12H7L6 8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                                                        <path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                                                    </svg>
+                                                    <span data-magic-add-label>Ajouter au panier</span>
+                                                </button>
+                                                <p class="tm-add-note" data-magic-add-note role="status" aria-live="polite"></p>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <a class="tm-add"
+                                               asp-controller="Account"
+                                               asp-action="Login"
+                                               asp-route-returnUrl="@magicUrl">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                    <path d="M6 8h12l-1 12H7L6 8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                                                    <path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                                                </svg>
+                                                Se connecter pour acheter
+                                            </a>
+                                        }
+
+                                        @if (canAdjust)
+                                        {
+                                            <form class="tm-replace-form" asp-action="Adjust" method="post" data-magic-adjust-form>
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="Kind" value="@MagicAdjustmentKind.ReplaceProduct" />
+                                                <input type="hidden" name="ProductId" value="@item.ProductId" />
+                                                <button class="tm-replace" type="submit">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                        <path d="M4 8h13l-3-3M20 16H7l3 3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+                                                    </svg>
+                                                    Remplacer
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="tm-empty" role="status">
+                        <span class="tm-empty-icon" aria-hidden="true">
+                            <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+                                <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8" />
+                                <path d="m19.5 19.5-3.8-3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <h3>Essayons avec un autre besoin</h3>
+                        <p>@result.GlobalExplanation</p>
+                        <a class="tm-empty-action" href="#tm-form">Modifier ma recherche</a>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+
+    <div class="tm-loading" data-magic-loading hidden role="status" aria-live="polite">
+        <div class="tm-loading-card">
+            <span class="tm-spinner tm-spinner-large" aria-hidden="true"></span>
+            <strong>TechZoneMagic prépare votre sélection…</strong>
+            <span>Nous vérifions le catalogue, les stocks et votre budget.</span>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/techzone-magic.js" asp-append-version="true"></script>
+}

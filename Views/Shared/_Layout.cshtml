@@ -16,6 +16,7 @@
     <title>@ViewData["Title"] - TechZone</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/TechZone.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
     <script>
         document.documentElement.classList.add('js');
     </script>
@@ -116,12 +117,20 @@
 
         <div class="tz-container tz-navbar">
             @await Component.InvokeAsync("CategoryNav")
-            <a class="tz-nav-quick" asp-area="" asp-controller="Product" asp-action="Index">
-                Tout le catalogue
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-            </a>
+            <div class="tz-nav-quick-links">
+                <a class="tz-nav-quick is-magic" asp-area="" asp-controller="TechZoneMagic" asp-action="Index">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 2.8l1.7 6.2L20 10.7l-6.3 1.7L12 18.6l-1.7-6.2L4 10.7l6.3-1.7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                    </svg>
+                    TechZoneMagic
+                </a>
+                <a class="tz-nav-quick" asp-area="" asp-controller="Product" asp-action="Index">
+                    Tout le catalogue
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </a>
+            </div>
         </div>
     </header>
 
@@ -147,6 +156,7 @@
             <nav class="tz-mobile-nav" aria-label="Navigation mobile">
                 <a asp-area="" asp-controller="Home" asp-action="Index">Accueil</a>
                 <a asp-area="" asp-controller="Product" asp-action="Index">Catalogue</a>
+                <a asp-area="" asp-controller="TechZoneMagic" asp-action="Index">TechZoneMagic</a>
                 <a asp-area="" asp-controller="Cart" asp-action="Index">Panier</a>
             </nav>
 
@@ -196,6 +206,7 @@
                 <div class="tz-footer-col">
                     <h3>Boutique</h3>
                     <a asp-area="" asp-controller="Product" asp-action="Index">Tout le catalogue</a>
+                    <a asp-area="" asp-controller="TechZoneMagic" asp-action="Index">TechZoneMagic</a>
                     <a asp-area="" asp-controller="Home" asp-action="Index">Accueil</a>
                 </div>
                 <div class="tz-footer-col">

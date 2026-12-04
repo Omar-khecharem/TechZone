@@ -10,11 +10,15 @@ namespace TechZone.Controllers
     [Authorize]
     public class CartController : Controller
     {
-        private readonly ICartService _cartService;
+        private const int MaxBatchProducts = 5;
 
-        public CartController(ICartService cartService)
+        private readonly ICartService _cartService;
+        private readonly IProductService _productService;
+
+        public CartController(ICartService cartService, IProductService productService)
         {
             _cartService = cartService;
+            _productService = productService;
         }
 
         public async Task<IActionResult> Index()
@@ -60,6 +64,70 @@ namespace TechZone.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddSelection(List<int>? productIds)
+        {
+            if (!TryGetCurrentUserId(out var userId))
+            {
+                return Challenge();
+            }
+
+            var selectedIds = (productIds ?? new List<int>())
+                .Where(productId => productId > 0)
+                .Distinct()
+                .Take(MaxBatchProducts)
+                .ToArray();
+
+            if (selectedIds.Length == 0)
+            {
+                const string message = "Sélectionnez au moins un produit à ajouter au panier.";
+
+                if (IsAjaxRequest())
+                {
+                    return BadRequest(new { message });
+                }
+
+                TempData["ErrorMessage"] = message;
+                return RedirectToAction(nameof(Index));
+            }
+
+            var items = new List<CartBatchAddItemResult>(selectedIds.Length);
+
+            foreach (var productId in selectedIds)
+            {
+                var product = await _productService.GetProductByIdAsync(productId);
+                var status = await _cartService.AddAsync(userId, productId, 1);
+
+                items.Add(new CartBatchAddItemResult
+                {
+                    ProductId = productId,
+                    ProductName = product?.Name ?? $"Produit #{productId}",
+                    CurrentPrice = product?.Price,
+                    Status = status,
+                    Message = GetAddMessage(status)
+                });
+            }
+
+            var cart = await _cartService.GetCartAsync(userId);
+            var result = new CartBatchAddResult
+            {
+                Items = items,
+                CartQuantity = cart?.Items.Sum(item => item.Quantity) ?? 0,
+                CartUrl = Url.Action(nameof(Index), "Cart") ?? "/Cart"
+            };
+
+            if (IsAjaxRequest())
+            {
+                return Json(result);
+            }
+
+            TempData[result.AddedCount > 0 ? "SuccessMessage" : "ErrorMessage"] =
+                BuildBatchMessage(result);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateQuantity(int cartItemId, int quantity)
         {
             if (!TryGetCurrentUserId(out var userId))
@@ -96,6 +164,34 @@ namespace TechZone.Controllers
         {
             userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
             return userId.Length > 0;
+        }
+
+        private bool IsAjaxRequest()
+        {
+            return string.Equals(
+                Request.Headers["X-Requested-With"],
+                "XMLHttpRequest",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string BuildBatchMessage(CartBatchAddResult result)
+        {
+            var failures = result.Items
+                .Where(item => !item.Added)
+                .Select(item => $"{item.ProductName} : {item.Message}")
+                .ToArray();
+
+            if (!result.HasFailures)
+            {
+                return $"{result.AddedCount} produit(s) ajouté(s) au panier.";
+            }
+
+            if (result.AddedCount == 0)
+            {
+                return $"Aucun produit n'a été ajouté. {string.Join(" ", failures)}";
+            }
+
+            return $"{result.AddedCount} produit(s) ajouté(s). Non ajouté(s) : {string.Join(" ", failures)}";
         }
 
         private static string GetAddMessage(AddToCartStatus status)

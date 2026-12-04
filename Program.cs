@@ -1,15 +1,58 @@
+using DotNetEnv;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.Options;
 using TechZone.Data;
 using TechZone.Interfaces;
 using TechZone.Models;
+using TechZone.Options;
 using TechZone.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var envFilePath = Path.Combine(builder.Environment.ContentRootPath, ".env");
+if (File.Exists(envFilePath))
+{
+    Env.Load(envFilePath, new LoadOptions(setEnvVars: true, clobberExistingVars: false, onlyExactPath: true));
+}
+
+var cloudflareFromEnvironment = new Dictionary<string, string?>
+{
+    ["CloudflareAi:Enabled"] = Environment.GetEnvironmentVariable("CLOUDFLARE_AI_ENABLED"),
+    ["CloudflareAi:AccountId"] = Environment.GetEnvironmentVariable("CLOUDFLARE_ACCOUNT_ID"),
+    ["CloudflareAi:ApiToken"] = Environment.GetEnvironmentVariable("CLOUDFLARE_API_TOKEN"),
+    ["CloudflareAi:Model"] = Environment.GetEnvironmentVariable("CLOUDFLARE_AI_MODEL"),
+    ["CloudflareAi:BaseUrl"] = Environment.GetEnvironmentVariable("CLOUDFLARE_AI_BASE_URL")
+}
+.Where(setting => !string.IsNullOrWhiteSpace(setting.Value))
+.ToDictionary(setting => setting.Key, setting => setting.Value);
+
+builder.Configuration.AddInMemoryCollection(cloudflareFromEnvironment);
+builder.Configuration.AddEnvironmentVariables();
+
+builder.Services
+    .AddOptions<CloudflareAiOptions>()
+    .Bind(builder.Configuration.GetSection(CloudflareAiOptions.SectionName))
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<CloudflareAiOptions>, CloudflareAiOptionsValidator>();
+builder.Services.AddHttpClient<ICloudflareAiClient, CloudflareAiClient>();
+builder.Services
+    .AddOptions<TechZoneMagicOptions>()
+    .Bind(builder.Configuration.GetSection(TechZoneMagicOptions.SectionName));
+
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
 builder.Services.Configure<FormOptions>(options =>
 {
     options.MultipartBodyLengthLimit = 64 * 1024 * 1024;
@@ -34,8 +77,22 @@ builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IHomeMediaService, HomeMediaService>();
+builder.Services.AddScoped<INeedInterpreter, NeedInterpreter>();
+builder.Services.AddScoped<IProductSelector, ProductSelector>();
+builder.Services.AddScoped<IRecommendationAssembler, RecommendationAssembler>();
+builder.Services.AddScoped<ITechZoneMagicService, TechZoneMagicService>();
+builder.Services.AddScoped<IMagicSessionContextStore, MagicSessionContextStore>();
 
 var app = builder.Build();
+
+var cloudflareAiOptions = app.Services.GetRequiredService<IOptions<CloudflareAiOptions>>().Value;
+app.Logger.LogInformation(
+    "Cloudflare Workers AI: Enabled={Enabled}, AccountIdConfigured={AccountIdConfigured}, ApiTokenConfigured={ApiTokenConfigured}, Model={Model}, BaseUrl={BaseUrl}",
+    cloudflareAiOptions.Enabled,
+    !string.IsNullOrWhiteSpace(cloudflareAiOptions.AccountId),
+    !string.IsNullOrWhiteSpace(cloudflareAiOptions.ApiToken),
+    string.IsNullOrWhiteSpace(cloudflareAiOptions.Model) ? "(non renseigné)" : cloudflareAiOptions.Model,
+    cloudflareAiOptions.BaseUrl);
 
 using (var scope = app.Services.CreateScope())
 {
@@ -63,6 +120,8 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseRouting();
+
+app.UseSession();
 
 app.UseAuthentication();
 app.UseAuthorization();

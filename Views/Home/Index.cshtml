@@ -47,20 +47,9 @@
     var deal = products.ElementAtOrDefault(1) ?? spotlight;
     var picks = products.Take(8).ToList();
 
-    var heroVideoUrl = Model.HeroVideoUrl;
-    var heroPosterUrl = string.IsNullOrWhiteSpace(Model.HeroPosterUrl)
-        ? Url.Content("~/images/hero/hero-poster.svg")
-        : Model.HeroPosterUrl;
-    var heroVideoExtension = string.IsNullOrWhiteSpace(heroVideoUrl)
-        ? string.Empty
-        : System.IO.Path.GetExtension(heroVideoUrl).ToLowerInvariant();
-    var heroVideoMime = heroVideoExtension switch
-    {
-        ".webm" => "video/webm",
-        ".ogv" => "video/ogg",
-        ".ogg" => "video/ogg",
-        _ => "video/mp4"
-    };
+    var spotlightImageUrl = spotlight is not null
+        ? ResolveProductImage(spotlight.ImageUrl, spotlight.Name)
+        : null;
     var promoImageUrl = string.IsNullOrWhiteSpace(Model.PromoImageUrl)
         ? (deal is not null ? ResolveProductImage(deal.ImageUrl, deal.Name) : null)
         : Model.PromoImageUrl;
@@ -80,26 +69,15 @@
 
     @* ============================ HERO ============================ *@
     <section class="hp-hero" data-hero aria-labelledby="hp-hero-title">
-        <div class="hp-hero-media" aria-hidden="true">
-            <div class="hp-hero-fallback" style="--hp-hero-poster:url('@heroPosterUrl')"></div>
-            <video class="hp-hero-video" data-hero-video autoplay muted loop playsinline preload="auto"
-                   poster="@heroPosterUrl">
-                @if (!string.IsNullOrWhiteSpace(heroVideoUrl))
-                {
-                    <source src="@heroVideoUrl" type="@heroVideoMime" />
-                }
-                else
-                {
-                    <source src="~/media/hero.webm" type="video/webm" />
-                    <source src="~/media/hero.mp4" type="video/mp4" />
-                }
-            </video>
-            <div class="hp-hero-grid"></div>
-            <div class="hp-hero-scrim"></div>
-            <div class="hp-hero-glow" data-hero-glow></div>
+        <div class="hp-hero-ambient" aria-hidden="true">
+            <span class="hp-hero-grid"></span>
+            <span class="hp-hero-orb hp-hero-orb-a"></span>
+            <span class="hp-hero-orb hp-hero-orb-b"></span>
+            <span class="hp-hero-beam"></span>
+            <span class="hp-hero-glow" data-hero-glow></span>
         </div>
 
-        <div class="tz-container hp-hero-inner">
+        <div class="tz-container hp-hero-inner @(spotlight is null ? "is-solo" : string.Empty)">
             <div class="hp-hero-copy">
                 <span class="hp-eyebrow" data-reveal>
                     <span class="hp-eyebrow-dot" aria-hidden="true"></span>
@@ -107,17 +85,17 @@
                 </span>
 
                 <h1 class="hp-hero-title" id="hp-hero-title" data-reveal style="--d:60ms">
-                    La technologie,<br /><em>sans compromis.</em>
+                    La technologie,<br /><em>pensée pour vous.</em>
                 </h1>
 
                 <p class="hp-hero-lead" data-reveal style="--d:120ms">
-                    Ordinateurs, smartphones et audio triés sur le volet.
-                    Un accompagnement d'expert, des garanties officielles.
+                    Des produits triés sur le volet, un conseil qui prend le temps,
+                    des garanties officielles. L'essentiel, sans superflu.
                 </p>
 
                 <div class="hp-hero-actions" data-reveal style="--d:180ms">
                     <a class="hp-btn hp-btn-primary" asp-controller="Product" asp-action="Index">
-                        Explorer le catalogue
+                        Explorer la sélection
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
@@ -126,7 +104,7 @@
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M12 3l2.5 6.2L21 12l-6.5 2.8L12 21l-2.5-6.2L3 12l6.5-2.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
                         </svg>
-                        Voir les offres
+                        Découvrir les offres
                     </a>
                 </div>
 
@@ -153,6 +131,47 @@
                     </li>
                 </ul>
             </div>
+
+            @if (spotlight is not null && !string.IsNullOrWhiteSpace(spotlightImageUrl))
+            {
+                <div class="hp-hero-stage" data-reveal style="--d:160ms">
+                    <div class="hp-stage-frame">
+                        <span class="hp-stage-label">Sélection de la semaine</span>
+
+                        <a class="hp-stage-media" asp-controller="Product" asp-action="Details" asp-route-id="@spotlight.Id" aria-label="Voir @spotlight.Name">
+                            <img src="@spotlightImageUrl" alt="@spotlight.Name" />
+                            <span class="hp-stage-shine" aria-hidden="true"></span>
+                        </a>
+
+                        <div class="hp-stage-meta">
+                            <span class="hp-stage-cat">@spotlight.CategoryName</span>
+                            <a class="hp-stage-name" asp-controller="Product" asp-action="Details" asp-route-id="@spotlight.Id">@spotlight.Name</a>
+                            <div class="hp-stage-row">
+                                <span class="hp-stage-price">@spotlight.Price.ToString("N2") <small>TND</small></span>
+                                <a class="hp-stage-link" asp-controller="Product" asp-action="Details" asp-route-id="@spotlight.Id">
+                                    Voir le produit
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <span class="hp-stage-chip hp-stage-chip-a">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        Stock vérifié
+                    </span>
+                    <span class="hp-stage-chip hp-stage-chip-b">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M3 12h13l-3-3m3 3-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 0)" />
+                        </svg>
+                        Livraison 24h
+                    </span>
+                </div>
+            }
         </div>
 
         <a class="hp-scroll" href="#univers" aria-label="Faire défiler vers le contenu">
@@ -212,7 +231,7 @@
                         }
 
                         <a class="hp-cat" asp-controller="Product" asp-action="Index" asp-route-categoryId="@category.Id"
-                           data-reveal style="--d:@(i * 80)ms">
+                           data-reveal style="--d:@(i * 70)ms">
                             <span class="hp-cat-media">
                                 @if (!string.IsNullOrWhiteSpace(category.ImageUrl))
                                 {
@@ -231,13 +250,15 @@
                                     </span>
                                 }
                             </span>
-                            <span class="hp-cat-index" aria-hidden="true">0@(i + 1)</span>
-                            <span class="hp-cat-info">
-                                <span class="hp-cat-name">@category.Name</span>
+                            <span class="hp-cat-body">
+                                <span class="hp-cat-top">
+                                    <span class="hp-cat-index" aria-hidden="true">0@(i + 1)</span>
+                                    <span class="hp-cat-name">@category.Name</span>
+                                </span>
                                 <span class="hp-cat-desc">@description</span>
                             </span>
                             <span class="hp-cat-arrow" aria-hidden="true">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                                     <path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                                 </svg>
                             </span>
@@ -271,7 +292,7 @@
                 </a>
             </header>
 
-            <div class="hp-promos">
+            <div class="hp-promos hp-promos-solo">
                 <article class="hp-promo hp-promo-feature" data-reveal>
                     <div class="hp-promo-content">
                         <span class="hp-promo-tag">Offre de la semaine</span>
@@ -308,38 +329,24 @@
                     }
                 </article>
 
-                <div class="hp-promo-side">
-                    <a class="hp-promo hp-promo-mini hp-promo-new" asp-controller="Product" asp-action="Index" data-reveal style="--d:80ms">
-                        <span class="hp-promo-mini-icon" aria-hidden="true">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                                <path d="M12 2l1.7 6.3L20 10l-6.3 1.7L12 18l-1.7-6.3L4 10l6.3-1.7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-                            </svg>
+                <div class="hp-promo-links" data-reveal style="--d:80ms">
+                    <a class="hp-promo-link" asp-controller="Product" asp-action="Index">
+                        <span class="hp-promo-link-copy">
+                            <span class="hp-promo-link-kicker">Nouveautés</span>
+                            <span class="hp-promo-link-title">Les dernières arrivées</span>
                         </span>
-                        <span class="hp-promo-mini-kicker">Nouveautés</span>
-                        <span class="hp-promo-mini-title">Les dernières arrivées</span>
-                        <span class="hp-promo-mini-cta">
-                            Découvrir
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                        </span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
                     </a>
-
-                    <a class="hp-promo hp-promo-mini hp-promo-gear" asp-controller="Product" asp-action="Index" data-reveal style="--d:160ms">
-                        <span class="hp-promo-mini-icon" aria-hidden="true">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                                <rect x="3" y="6" width="18" height="12" rx="2.4" stroke="currentColor" stroke-width="1.6" />
-                                <path d="M7 10h6M7 14h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                            </svg>
+                    <a class="hp-promo-link" asp-controller="Product" asp-action="Index">
+                        <span class="hp-promo-link-copy">
+                            <span class="hp-promo-link-kicker">Accessoires</span>
+                            <span class="hp-promo-link-title">Complétez votre setup</span>
                         </span>
-                        <span class="hp-promo-mini-kicker">Accessoires</span>
-                        <span class="hp-promo-mini-title">Complétez votre setup</span>
-                        <span class="hp-promo-mini-cta">
-                            Explorer
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                        </span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
                     </a>
                 </div>
             </div>
