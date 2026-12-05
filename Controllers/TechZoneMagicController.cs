@@ -65,11 +65,11 @@ namespace TechZone.Controllers
                 return View(model);
             }
 
-            if (!TryParseBudget(model.Budget, out var budget))
+            if (!TryParseOptionalBudget(model.Budget, out var budget))
             {
                 ModelState.AddModelError(
                     nameof(model.Budget),
-                    "Le budget doit être un nombre compris entre 1 et 1 000 000 DT.");
+                    "Le budget estimatif doit être un nombre compris entre 1 et 1 000 000 DT, ou rester vide.");
 
                 return View(model);
             }
@@ -95,7 +95,7 @@ namespace TechZone.Controllers
                     CurrentResult = result
                 });
 
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Index), "TechZoneMagic", new { }, "resultats");
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -228,7 +228,7 @@ namespace TechZone.Controllers
                 context.UpdatedAt = DateTimeOffset.UtcNow;
                 _contextStore.Set(context);
 
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Index), "TechZoneMagic", new { }, "resultats");
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -376,6 +376,24 @@ namespace TechZone.Controllers
             parsedBudget = decimal.Round(parsedBudget, 2, MidpointRounding.AwayFromZero);
 
             if (parsedBudget is < 1m or > 1000000m)
+            {
+                return false;
+            }
+
+            budget = parsedBudget;
+            return true;
+        }
+
+        private static bool TryParseOptionalBudget(string? rawBudget, out decimal? budget)
+        {
+            budget = null;
+
+            if (string.IsNullOrWhiteSpace(rawBudget))
+            {
+                return true;
+            }
+
+            if (!TryParseBudget(rawBudget, out var parsedBudget))
             {
                 return false;
             }

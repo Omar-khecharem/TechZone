@@ -246,6 +246,7 @@
                 <div class="tz-footer-col">
                     <h3>Informations</h3>
                     <a asp-area="" asp-controller="Home" asp-action="Privacy">Confidentialité</a>
+                    <a asp-area="" asp-controller="Home" asp-action="Cookies">Cookies</a>
                     <a asp-area="" asp-controller="Product" asp-action="Index">Catalogue</a>
                 </div>
             </div>
@@ -256,6 +257,8 @@
             <span class="tz-footer-note">La technologie, bien choisie.</span>
         </div>
     </footer>
+
+    @await Html.PartialAsync("_CookieConsent")
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

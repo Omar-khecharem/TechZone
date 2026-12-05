@@ -476,4 +476,22 @@
             }
         });
     });
+
+    const prefersReducedMotion = window.matchMedia
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const magicResults = document.querySelector("[data-magic-results]");
+
+    if (magicResults && window.location.hash === "#resultats") {
+        magicResults.classList.add("is-arriving");
+
+        if (!prefersReducedMotion) {
+            window.setTimeout(() => {
+                magicResults.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 120);
+        }
+
+        window.setTimeout(() => {
+            magicResults.classList.remove("is-arriving");
+        }, 1900);
+    }
 })();

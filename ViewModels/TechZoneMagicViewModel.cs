@@ -10,9 +10,8 @@ namespace TechZone.ViewModels
         [Display(Name = "Votre besoin")]
         public string Need { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Indiquez le budget disponible.")]
         [StringLength(20, ErrorMessage = "Le budget saisi est trop long.")]
-        [Display(Name = "Budget (DT)")]
+        [Display(Name = "Budget estimatif")]
         public string? Budget { get; set; }
 
         public bool HasSearched { get; set; }

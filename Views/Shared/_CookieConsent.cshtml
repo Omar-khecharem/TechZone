@@ -1,0 +1,66 @@
+@{
+    var cookiesUrl = Url.Action("Cookies", "Home");
+}
+<div class="tz-cookie" data-cookie-banner hidden>
+    <div class="tz-cookie-card" role="dialog" aria-live="polite" aria-label="Préférences de cookies">
+        <div class="tz-cookie-main">
+            <span class="tz-cookie-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 3a9 9 0 1 0 9 9 4.5 4.5 0 0 1-6-4.5A4.5 4.5 0 0 1 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                    <circle cx="9" cy="10" r="1.1" fill="currentColor" />
+                    <circle cx="9.5" cy="15" r="1.1" fill="currentColor" />
+                    <circle cx="14" cy="14" r="1.1" fill="currentColor" />
+                </svg>
+            </span>
+            <div class="tz-cookie-copy">
+                <h3>Votre vie privée compte</h3>
+                <p>
+                    Nous utilisons des cookies pour faire fonctionner la boutique, mesurer l'audience
+                    et améliorer votre expérience. Vous pouvez tout accepter ou choisir vos préférences.
+                    <a href="@cookiesUrl">En savoir plus</a>.
+                </p>
+            </div>
+        </div>
+
+        <div class="tz-cookie-panel" data-cookie-panel hidden>
+            <form class="tz-cookie-form" data-cookie-form>
+                @Html.AntiForgeryToken()
+                <label class="tz-cookie-option">
+                    <input type="checkbox" checked disabled />
+                    <span>
+                        <strong>Essentiels</strong>
+                        <small>Nécessaires au panier, à la connexion et à la sécurité.</small>
+                    </span>
+                </label>
+                <label class="tz-cookie-option">
+                    <input type="checkbox" data-cookie-option="analytics" />
+                    <span>
+                        <strong>Mesure d'audience</strong>
+                        <small>Statistiques anonymes pour comprendre les visites.</small>
+                    </span>
+                </label>
+                <label class="tz-cookie-option">
+                    <input type="checkbox" data-cookie-option="preferences" />
+                    <span>
+                        <strong>Préférences</strong>
+                        <small>Mémorisation de vos choix d'affichage.</small>
+                    </span>
+                </label>
+                <label class="tz-cookie-option">
+                    <input type="checkbox" data-cookie-option="marketing" />
+                    <span>
+                        <strong>Marketing</strong>
+                        <small>Offres et contenus personnalisés.</small>
+                    </span>
+                </label>
+            </form>
+        </div>
+
+        <div class="tz-cookie-actions">
+            <button type="button" class="tz-cookie-btn is-ghost" data-cookie-customize>Personnaliser</button>
+            <button type="button" class="tz-cookie-btn is-ghost" data-cookie-essential>Essentiels uniquement</button>
+            <button type="button" class="tz-cookie-btn is-primary" data-cookie-accept>Tout accepter</button>
+            <button type="button" class="tz-cookie-btn is-primary" data-cookie-save hidden>Enregistrer mes choix</button>
+        </div>
+    </div>
+</div>

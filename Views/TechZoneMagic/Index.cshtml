@@ -41,8 +41,9 @@
                 </span>
                 <h1 class="tm-title" id="tm-title">Votre besoin, <em>la bonne sélection.</em></h1>
                 <p class="tm-lead">
-                    Décrivez ce que vous cherchez et votre budget. TechZoneMagic analyse le catalogue
-                    réel et vous propose une sélection cohérente, avec les prix et les stocks vérifiés.
+                    Décrivez ce que vous cherchez et, si vous le souhaitez, votre budget estimatif.
+                    TechZoneMagic analyse le catalogue réel et vous propose une sélection cohérente,
+                    avec les prix et les stocks vérifiés.
                 </p>
 
                 <ul class="tm-hero-points">
@@ -84,6 +85,12 @@
             </div>
 
             <div class="tm-form-card" id="tm-form">
+                <span class="tm-sparkle-field" aria-hidden="true">
+                    <span class="tm-sparkle"></span>
+                    <span class="tm-sparkle"></span>
+                    <span class="tm-sparkle"></span>
+                    <span class="tm-sparkle"></span>
+                </span>
                 <div class="tm-form-head">
                     <span class="tm-form-kicker">Votre recherche</span>
                     <h2 class="tm-form-title">Que recherchez-vous ?</h2>
@@ -116,7 +123,7 @@
                     <div class="tm-field">
                         <label class="tm-label" asp-for="Budget">
                             @Html.DisplayNameFor(model => model.Budget)
-                            <span class="tm-required" aria-hidden="true">*</span>
+                            <span class="tm-optional">Optionnel</span>
                         </label>
                         <div class="tm-budget-input">
                             <input class="tm-control"
@@ -124,13 +131,14 @@
                                    type="text"
                                    inputmode="decimal"
                                    autocomplete="off"
-                                   placeholder="1500"
-                                   aria-describedby="tm-budget-help"
-                                   aria-required="true"
-                                   required />
+                                   placeholder="Ex. 1500"
+                                   aria-describedby="tm-budget-help" />
                             <span class="tm-budget-suffix" aria-hidden="true">DT</span>
                         </div>
-                        <span class="tm-help" id="tm-budget-help">Indiquez un montant compris entre 1 et 1 000 000 DT.</span>
+                        <span class="tm-help" id="tm-budget-help">
+                            Facultatif : laissez vide pour une sélection sans plafond de prix.
+                            Sinon, indiquez un montant entre 1 et 1 000 000 DT.
+                        </span>
                         <span class="tm-error" asp-validation-for="Budget"></span>
                     </div>
 
@@ -175,8 +183,8 @@
                     </li>
                     <li>
                         <span class="tm-step-number">02</span>
-                        <h3>Fixez votre budget</h3>
-                        <p>Le moteur vérifie les prix et recalcule le total côté serveur avant de valider.</p>
+                        <h3>Précisez un budget (optionnel)</h3>
+                        <p>Donnez une estimation si vous en avez une : le moteur vérifie les prix et recalcule le total côté serveur.</p>
                     </li>
                     <li>
                         <span class="tm-step-number">03</span>
@@ -188,7 +196,12 @@
         }
         else if (result is not null)
         {
-            <section class="tm-results" id="resultats" aria-labelledby="tm-results-title">
+            <section class="tm-results" id="resultats" data-magic-results aria-labelledby="tm-results-title">
+                <span class="tm-sparkle-field is-results" aria-hidden="true">
+                    <span class="tm-sparkle"></span>
+                    <span class="tm-sparkle"></span>
+                    <span class="tm-sparkle"></span>
+                </span>
                 <div class="tm-results-head">
                     <div>
                         <span class="tm-results-kicker @(result.IsFallback ? "is-fallback" : null)">
@@ -311,21 +324,27 @@
                 {
                     <div class="tm-budget-summary" aria-label="Résumé budgétaire">
                         <div class="tm-budget-stat">
-                            <span>Budget initial</span>
+                            <span>Budget estimatif</span>
                             <strong>@(result.Budget.HasValue ? result.Budget.Value.ToString("N2") + " DT" : "Non précisé")</strong>
                         </div>
                         <div class="tm-budget-stat">
                             <span>Total de la sélection</span>
                             <strong>@result.Total.ToString("N2") DT</strong>
                         </div>
-                        <div class="tm-budget-stat @(result.ExceedsBudget ? "is-warning" : "is-positive")">
-                            <span>@(result.ExceedsBudget ? "Dépassement" : "Reste disponible")</span>
-                            <strong>
-                                @(result.Remaining.HasValue
-                                    ? remainingValue.ToString("N2") + " DT"
-                                    : "—")
-                            </strong>
-                        </div>
+                        @if (result.Budget.HasValue)
+                        {
+                            <div class="tm-budget-stat @(result.ExceedsBudget ? "is-warning" : "is-positive")">
+                                <span>@(result.ExceedsBudget ? "Dépassement" : "Reste disponible")</span>
+                                <strong>@remainingValue.ToString("N2") DT</strong>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="tm-budget-stat">
+                                <span>Produits sélectionnés</span>
+                                <strong>@result.Items.Count</strong>
+                            </div>
+                        }
                     </div>
 
                     <p class="tm-global-explanation">@result.GlobalExplanation</p>
@@ -599,6 +618,13 @@
 
     <div class="tm-loading" data-magic-loading hidden role="status" aria-live="polite">
         <div class="tm-loading-card">
+            <span class="tm-sparkle-field" aria-hidden="true">
+                <span class="tm-sparkle"></span>
+                <span class="tm-sparkle"></span>
+                <span class="tm-sparkle"></span>
+                <span class="tm-sparkle"></span>
+                <span class="tm-sparkle"></span>
+            </span>
             <span class="tm-spinner tm-spinner-large" aria-hidden="true"></span>
             <strong>TechZoneMagic prépare votre sélection…</strong>
             <span>Nous vérifions le catalogue, les stocks et votre budget.</span>

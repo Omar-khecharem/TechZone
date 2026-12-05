@@ -25,6 +25,12 @@ namespace TechZone.Data
 
         public DbSet<HomeMedia> HomeMedia => Set<HomeMedia>();
 
+        public DbSet<NewsletterSubscriber> NewsletterSubscribers => Set<NewsletterSubscriber>();
+
+        public DbSet<SiteVisit> SiteVisits => Set<SiteVisit>();
+
+        public DbSet<CookieConsentRecord> CookieConsents => Set<CookieConsentRecord>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -125,6 +131,42 @@ namespace TechZone.Data
                 entity.Property(media => media.PromoImageUrl).HasMaxLength(500);
                 entity.Property(media => media.DealTitle).HasMaxLength(200);
                 entity.Property(media => media.DealText).HasMaxLength(300);
+            });
+
+            builder.Entity<NewsletterSubscriber>(entity =>
+            {
+                entity.HasIndex(subscriber => subscriber.Email).IsUnique();
+                entity.Property(subscriber => subscriber.Email).HasMaxLength(320);
+                entity.Property(subscriber => subscriber.Source).HasMaxLength(100);
+                entity.Property(subscriber => subscriber.IpAddress).HasMaxLength(64);
+                entity.Property(subscriber => subscriber.UserAgent).HasMaxLength(512);
+            });
+
+            builder.Entity<SiteVisit>(entity =>
+            {
+                entity.HasIndex(visit => visit.VisitorId);
+                entity.HasIndex(visit => visit.VisitedAt);
+                entity.Property(visit => visit.VisitorId).HasMaxLength(64);
+                entity.Property(visit => visit.IpAddress).HasMaxLength(64);
+                entity.Property(visit => visit.UserAgent).HasMaxLength(1024);
+                entity.Property(visit => visit.Path).HasMaxLength(1024);
+                entity.Property(visit => visit.Referrer).HasMaxLength(1024);
+                entity.Property(visit => visit.Language).HasMaxLength(128);
+                entity.Property(visit => visit.Country).HasMaxLength(8);
+                entity.Property(visit => visit.DeviceType).HasMaxLength(32);
+                entity.Property(visit => visit.Browser).HasMaxLength(64);
+                entity.Property(visit => visit.Platform).HasMaxLength(64);
+                entity.Property(visit => visit.SessionId).HasMaxLength(128);
+                entity.Property(visit => visit.UserId).HasMaxLength(450);
+            });
+
+            builder.Entity<CookieConsentRecord>(entity =>
+            {
+                entity.HasIndex(consent => consent.VisitorId).IsUnique();
+                entity.Property(consent => consent.VisitorId).HasMaxLength(64);
+                entity.Property(consent => consent.Version).HasMaxLength(20);
+                entity.Property(consent => consent.IpAddress).HasMaxLength(64);
+                entity.Property(consent => consent.UserAgent).HasMaxLength(512);
             });
         }
     }

@@ -1359,11 +1359,211 @@
         return;
       }
 
-      form.classList.add('is-done');
-      if (note) {
-        note.textContent = 'Merci ! Vous êtes bien inscrit à la newsletter TechZone.';
+      var submitButton = form.querySelector('button[type="submit"]');
+      if (submitButton) {
+        submitButton.disabled = true;
       }
-      input.value = '';
+
+      var formData = new FormData(form);
+      formData.set('email', value);
+
+      fetch(form.action || '/Newsletter/Subscribe', {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      })
+        .then(function (response) {
+          return response.json().catch(function () {
+            return { success: response.ok, message: '' };
+          });
+        })
+        .then(function (data) {
+          if (data && data.success) {
+            form.classList.add('is-done');
+            if (note) {
+              note.textContent = data.message || 'Merci ! Vous êtes bien inscrit à la newsletter TechZone.';
+            }
+            input.value = '';
+          } else {
+            form.classList.add('is-error');
+            if (note) {
+              note.textContent = (data && data.message) || "L'inscription a échoué. Merci de réessayer.";
+            }
+          }
+        })
+        .catch(function () {
+          form.classList.add('is-error');
+          if (note) {
+            note.textContent = 'Connexion impossible. Merci de réessayer.';
+          }
+        })
+        .finally(function () {
+          if (submitButton) {
+            submitButton.disabled = false;
+          }
+        });
     });
   });
+
+  /* Cookie consent */
+  var CONSENT_COOKIE = 'tz_consent';
+  var CONSENT_MAX_AGE = 60 * 60 * 24 * 365;
+
+  var readCookie = function (name) {
+    var pattern = new RegExp('(?:^|; )' + name.replace(/([.*+?^${}()|[\]\\])/g, '\\$1') + '=([^;]*)');
+    var match = document.cookie.match(pattern);
+
+    return match ? decodeURIComponent(match[1]) : null;
+  };
+
+  var writeCookie = function (name, value, maxAge) {
+    document.cookie = name + '=' + encodeURIComponent(value) + '; path=/; max-age=' + maxAge + '; SameSite=Lax';
+  };
+
+  var parseConsent = function (value) {
+    if (!value) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(value);
+    } catch (error) {
+      return null;
+    }
+  };
+
+  var cookieBanner = document.querySelector('[data-cookie-banner]');
+
+  if (cookieBanner) {
+    var cookiePanel = cookieBanner.querySelector('[data-cookie-panel]');
+    var cookieForm = cookieBanner.querySelector('[data-cookie-form]');
+    var saveButton = cookieBanner.querySelector('[data-cookie-save]');
+    var acceptButton = cookieBanner.querySelector('[data-cookie-accept]');
+    var essentialButton = cookieBanner.querySelector('[data-cookie-essential]');
+    var customizeButton = cookieBanner.querySelector('[data-cookie-customize]');
+
+    var setPanel = function (open) {
+      if (cookiePanel) {
+        cookiePanel.hidden = !open;
+      }
+      if (saveButton) {
+        saveButton.hidden = !open;
+      }
+    };
+
+    var showBanner = function (openPanel) {
+      cookieBanner.hidden = false;
+      if (openPanel) {
+        setPanel(true);
+      }
+    };
+
+    var hideBanner = function () {
+      cookieBanner.hidden = true;
+    };
+
+    var optionValue = function (name) {
+      var input = cookieBanner.querySelector('[data-cookie-option="' + name + '"]');
+      return !!(input && input.checked);
+    };
+
+    var setOption = function (name, value) {
+      var input = cookieBanner.querySelector('[data-cookie-option="' + name + '"]');
+      if (input) {
+        input.checked = value;
+      }
+    };
+
+    var persistConsent = function (consent) {
+      writeCookie(CONSENT_COOKIE, JSON.stringify(consent), CONSENT_MAX_AGE);
+
+      if (!cookieForm) {
+        return Promise.resolve();
+      }
+
+      var tokenInput = cookieForm.querySelector('input[name="__RequestVerificationToken"]');
+      var data = new FormData();
+
+      if (tokenInput) {
+        data.append('__RequestVerificationToken', tokenInput.value);
+      }
+
+      data.append('necessary', 'true');
+      data.append('analytics', consent.analytics ? 'true' : 'false');
+      data.append('marketing', consent.marketing ? 'true' : 'false');
+      data.append('preferences', consent.preferences ? 'true' : 'false');
+      data.append('version', '1.0');
+
+      return fetch('/Consent/Save', {
+        method: 'POST',
+        body: data,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      }).catch(function () {});
+    };
+
+    var applyConsent = function (analytics, marketing, preferences) {
+      var consent = {
+        necessary: true,
+        analytics: analytics,
+        marketing: marketing,
+        preferences: preferences,
+        version: '1.0',
+        date: new Date().toISOString()
+      };
+
+      persistConsent(consent).then(hideBanner);
+    };
+
+    if (acceptButton) {
+      acceptButton.addEventListener('click', function () {
+        applyConsent(true, true, true);
+      });
+    }
+
+    if (essentialButton) {
+      essentialButton.addEventListener('click', function () {
+        applyConsent(false, false, false);
+      });
+    }
+
+    if (customizeButton) {
+      customizeButton.addEventListener('click', function () {
+        setPanel(true);
+      });
+    }
+
+    if (saveButton) {
+      saveButton.addEventListener('click', function () {
+        applyConsent(optionValue('analytics'), optionValue('marketing'), optionValue('preferences'));
+      });
+    }
+
+    var settingsLinks = Array.prototype.slice.call(document.querySelectorAll('[data-cookie-settings]'));
+
+    settingsLinks.forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        var stored = parseConsent(readCookie(CONSENT_COOKIE));
+
+        if (stored) {
+          setOption('analytics', !!stored.analytics);
+          setOption('marketing', !!stored.marketing);
+          setOption('preferences', !!stored.preferences);
+        }
+
+        showBanner(true);
+      });
+    });
+
+    var existingConsent = parseConsent(readCookie(CONSENT_COOKIE));
+
+    if (!existingConsent) {
+      showBanner(false);
+    } else {
+      setOption('analytics', !!existingConsent.analytics);
+      setOption('marketing', !!existingConsent.marketing);
+      setOption('preferences', !!existingConsent.preferences);
+    }
+  }
 })();

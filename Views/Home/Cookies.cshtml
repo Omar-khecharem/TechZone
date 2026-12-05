@@ -1,0 +1,196 @@
+﻿@{
+    ViewData["Title"] = "Politique de cookies";
+}
+
+<div class="shop-page legal-page">
+    <div class="tz-container">
+        <nav class="cat-breadcrumb" aria-label="Fil d'Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Cookies</span>
+        </nav>
+
+        <header class="shop-head">
+            <div>
+                <span class="shop-eyebrow">Informations lÃ©gales</span>
+                <h1 class="shop-title">Politique de cookies</h1>
+                <p class="shop-lead">
+                    Cette page explique quels cookies TechZone utilise, pourquoi, et comment
+                    vous pouvez Ã  tout moment modifier vos prÃ©fÃ©rences.
+                </p>
+            </div>
+            <div class="shop-head-aside">
+                <span class="legal-updated">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="4" y="5.5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.7" />
+                        <path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                    </svg>
+                    Mise Ã  jour : janvier 2026
+                </span>
+            </div>
+        </header>
+
+        <div class="legal-layout">
+            <aside class="legal-nav" aria-label="Sommaire de la politique de cookies">
+                <p class="legal-nav-title">Sommaire</p>
+                <nav class="legal-nav-links">
+                    <a href="#definition">Qu'est-ce qu'un cookie ?</a>
+                    <a href="#categories">Cookies utilisÃ©s</a>
+                    <a href="#gestion">GÃ©rer mes prÃ©fÃ©rences</a>
+                    <a href="#duree">DurÃ©e de conservation</a>
+                    <a href="#contact">Nous contacter</a>
+                </nav>
+
+                <div class="legal-nav-help">
+                    <span class="legal-nav-help-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 3a9 9 0 1 0 9 9 4.5 4.5 0 0 1-6-4.5A4.5 4.5 0 0 1 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                            <circle cx="9" cy="10" r="1.1" fill="currentColor" />
+                            <circle cx="9.5" cy="15" r="1.1" fill="currentColor" />
+                            <circle cx="14" cy="14" r="1.1" fill="currentColor" />
+                        </svg>
+                    </span>
+                    <div>
+                        <p>Besoin de modifier vos choix ?</p>
+                        <button class="legal-btn" type="button" data-cookie-settings>
+                            GÃ©rer mes prÃ©fÃ©rences
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <article class="legal-content">
+                <section class="legal-section" id="definition">
+                    <span class="legal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+                            <path d="M12 8v4.5M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2>Qu'est-ce qu'un cookie ?</h2>
+                        <p>
+                            Un cookie est un petit fichier dÃ©posÃ© sur votre appareil lors de la visite
+                            d'un site. Il permet de reconnaÃ®tre votre navigateur, de conserver votre
+                            panier ou de mesurer l'audience. Certains cookies sont indispensables au
+                            fonctionnement de la boutique.
+                        </p>
+                    </div>
+                </section>
+
+                <section class="legal-section" id="categories">
+                    <span class="legal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <path d="M4 5.5h6v6H4zM14 5.5h6v6h-6zM4 15.5h6v6H4zM14 15.5h6v6h-6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2>Les cookies que nous utilisons</h2>
+                        <div class="cookie-table">
+                            <div class="cookie-row is-head">
+                                <span>CatÃ©gorie</span>
+                                <span>FinalitÃ©</span>
+                                <span>Consentement</span>
+                            </div>
+                            <div class="cookie-row">
+                                <span><strong>Essentiels</strong></span>
+                                <span>Session, panier, connexion et sÃ©curitÃ©.</span>
+                                <span><span class="cookie-badge is-active">Toujours actifs</span></span>
+                            </div>
+                            <div class="cookie-row">
+                                <span><strong>Mesure d'audience</strong></span>
+                                <span>Statistiques anonymes sur les pages et appareils utilisÃ©s.</span>
+                                <span><span class="cookie-badge is-optional">Optionnel</span></span>
+                            </div>
+                            <div class="cookie-row">
+                                <span><strong>PrÃ©fÃ©rences</strong></span>
+                                <span>MÃ©morisation de vos choix d'affichage et de langue.</span>
+                                <span><span class="cookie-badge is-optional">Optionnel</span></span>
+                            </div>
+                            <div class="cookie-row">
+                                <span><strong>Marketing</strong></span>
+                                <span>Personnalisation des offres et des recommandations.</span>
+                                <span><span class="cookie-badge is-optional">Optionnel</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="legal-section" id="gestion">
+                    <span class="legal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 3 5 6v6c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                            <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2>GÃ©rer vos prÃ©fÃ©rences</h2>
+                        <p>
+                            Vous pouvez accepter tous les cookies, n'autoriser que les essentiels ou
+                            choisir catÃ©gorie par catÃ©gorie. Vous pouvez modifier votre choix Ã  tout
+                            moment depuis ce bouton.
+                        </p>
+                        <div class="legal-contact-actions">
+                            <button class="legal-btn" type="button" data-cookie-settings>
+                                Ouvrir le panneau de prÃ©fÃ©rences
+                            </button>
+                            <a class="legal-btn legal-btn-ghost" asp-controller="Home" asp-action="Privacy">
+                                Politique de confidentialitÃ©
+                            </a>
+                        </div>
+                        <div class="legal-callout">
+                            <strong>Ã€ savoir :</strong> bloquer les cookies essentiels peut empÃªcher
+                            l'ajout au panier ou la connexion Ã  votre compte.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="legal-section" id="duree">
+                    <span class="legal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" />
+                            <path d="M12 8v4l2.8 2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2>DurÃ©e de conservation</h2>
+                        <p>
+                            Le cookie de consentement est conservÃ© jusqu'Ã  12 mois. Le cookie de
+                            session expire Ã  la fermeture du navigateur. Vous pouvez supprimer les
+                            cookies Ã  tout moment depuis les paramÃ¨tres de votre navigateur.
+                        </p>
+                    </div>
+                </section>
+
+                <section class="legal-section legal-section-contact" id="contact">
+                    <span class="legal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <path d="M4 6h16v12H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                            <path d="m4.5 7 7.5 6 7.5-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2>Nous contacter</h2>
+                        <p>
+                            Pour toute question relative aux cookies ou Ã  vos donnÃ©es personnelles,
+                            Ã©crivez-nous et notre Ã©quipe vous rÃ©pondra sous 24 heures.
+                        </p>
+                        <div class="legal-contact-actions">
+                            <a class="legal-btn" href="mailto:contact@techzone.tn">
+                                contact@techzone.tn
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </a>
+                            <a class="legal-btn legal-btn-ghost" asp-controller="Home" asp-action="Index">
+                                Retour Ã  l'accueil
+                            </a>
+                        </div>
+                    </div>
+                </section>
+            </article>
+        </div>
+    </div>
+</div>

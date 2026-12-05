@@ -1,0 +1,133 @@
+@model AdminSubscriberListViewModel
+
+<div class="adm-page-head">
+    <form class="adm-filters" method="get" asp-action="Index">
+        <div class="adm-search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2" />
+                <path d="m19.5 19.5-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <input class="adm-input" type="search" name="search" value="@Model.Search"
+                   placeholder="Rechercher un e-mail ou une source..." />
+        </div>
+
+        <button class="adm-btn is-primary" type="submit">Rechercher</button>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a class="adm-btn" asp-action="Index">Réinitialiser</a>
+        }
+    </form>
+
+    <span class="adm-card-sub">@Model.TotalCount abonné(s) e-mail</span>
+</div>
+
+<div class="adm-card is-flush">
+    @if (Model.Subscribers.Items.Count == 0)
+    {
+        <div class="adm-empty">
+            <span class="adm-empty-icon" aria-hidden="true">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 6h16v12H4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                    <path d="m4.5 7 7.5 6 7.5-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            </span>
+            <h3>Aucun abonné pour le moment</h3>
+            <p>Les adresses saisies dans le formulaire de la page d'accueil apparaîtront ici.</p>
+        </div>
+    }
+    else
+    {
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th>Adresse e-mail</th>
+                        <th>Source</th>
+                        <th>Inscrit le</th>
+                        <th>Statut</th>
+                        <th class="is-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var subscriber in Model.Subscribers.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="adm-customer-cell">
+                                    <span class="adm-avatar-sm">@(subscriber.Email.Substring(0, 1).ToUpperInvariant())</span>
+                                    <div>
+                                        <span class="adm-customer-name">@subscriber.Email</span>
+                                        <span class="adm-order-meta">@(subscriber.IpAddress ?? "IP inconnue")</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="adm-cell-muted">@(string.IsNullOrWhiteSpace(subscriber.Source) ? "—" : subscriber.Source)</td>
+                            <td class="adm-cell-muted">@subscriber.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (subscriber.IsActive)
+                                {
+                                    <span class="adm-badge is-confirmed">Actif</span>
+                                }
+                                else
+                                {
+                                    <span class="adm-badge is-neutral">Inactif</span>
+                                }
+                            </td>
+                            <td class="is-end">
+                                <form asp-action="Delete" asp-route-id="@subscriber.Id" method="post"
+                                      onsubmit="return confirm('Supprimer cet abonné ?');">
+                                    @Html.AntiForgeryToken()
+                                    <button class="adm-icon-btn is-danger" type="submit"
+                                            aria-label="Supprimer @subscriber.Email">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                            <path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.Subscribers.TotalPages > 1)
+        {
+            <nav class="adm-pagination" aria-label="Pagination des abonnés">
+                @if (Model.Subscribers.HasPreviousPage)
+                {
+                    <a class="adm-page-btn" asp-action="Index" asp-route-search="@Model.Search"
+                       asp-route-page="@(Model.Subscribers.Page - 1)">Précédent</a>
+                }
+                else
+                {
+                    <span class="adm-page-btn is-disabled">Précédent</span>
+                }
+
+                @for (var pageNumber = 1; pageNumber <= Model.Subscribers.TotalPages; pageNumber++)
+                {
+                    if (pageNumber == Model.Subscribers.Page)
+                    {
+                        <span class="adm-page-btn is-current" aria-current="page">@pageNumber</span>
+                    }
+                    else
+                    {
+                        <a class="adm-page-btn" asp-action="Index" asp-route-search="@Model.Search"
+                           asp-route-page="@pageNumber">@pageNumber</a>
+                    }
+                }
+
+                @if (Model.Subscribers.HasNextPage)
+                {
+                    <a class="adm-page-btn" asp-action="Index" asp-route-search="@Model.Search"
+                       asp-route-page="@(Model.Subscribers.Page + 1)">Suivant</a>
+                }
+                else
+                {
+                    <span class="adm-page-btn is-disabled">Suivant</span>
+                }
+            </nav>
+        }
+    }
+</div>

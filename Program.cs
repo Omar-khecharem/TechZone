@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 using TechZone.Data;
 using TechZone.Interfaces;
+using TechZone.Middleware;
 using TechZone.Models;
 using TechZone.Options;
 using TechZone.Services;
@@ -57,6 +58,10 @@ builder.Services.Configure<FormOptions>(options =>
 {
     options.MultipartBodyLengthLimit = 64 * 1024 * 1024;
 });
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = 64 * 1024 * 1024;
+});
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -77,6 +82,8 @@ builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IHomeMediaService, HomeMediaService>();
+builder.Services.AddScoped<INewsletterService, NewsletterService>();
+builder.Services.AddScoped<IVisitorService, VisitorService>();
 builder.Services.AddScoped<INeedInterpreter, NeedInterpreter>();
 builder.Services.AddScoped<IProductSelector, ProductSelector>();
 builder.Services.AddScoped<IRecommendationAssembler, RecommendationAssembler>();
@@ -125,6 +132,8 @@ app.UseSession();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseMiddleware<VisitorTrackingMiddleware>();
 
 app.MapStaticAssets();
 
