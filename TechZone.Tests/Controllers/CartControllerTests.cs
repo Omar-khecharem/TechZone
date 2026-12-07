@@ -1,9 +1,8 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using TechZone.Controllers;
-using TechZone.Models;
 using TechZone.Tests.Support;
 
 namespace TechZone.Tests.Controllers;

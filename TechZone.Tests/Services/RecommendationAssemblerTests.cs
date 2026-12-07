@@ -1,9 +1,5 @@
 using MicrosoftOptions = Microsoft.Extensions.Options.Options;
-using TechZone.Interfaces;
-using TechZone.Models;
 using TechZone.Models.Recommendations;
-using TechZone.Options;
-using TechZone.Services;
 using TechZone.Tests.Support;
 
 namespace TechZone.Tests.Services;

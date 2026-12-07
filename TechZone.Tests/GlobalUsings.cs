@@ -1,0 +1,13 @@
+global using TechZone.Controllers.Cart;
+global using TechZone.Interfaces.Cart;
+global using TechZone.Interfaces.Products;
+global using TechZone.Interfaces.TechZoneMagic;
+global using TechZone.Models.Cart;
+global using TechZone.Models.Categories;
+global using TechZone.Models.Products;
+global using TechZone.Models.Recommendations;
+global using TechZone.Models.Shared;
+global using TechZone.Options.TechZoneMagic;
+global using TechZone.Services.TechZoneMagic;
+global using TechZone.ViewModels.Cart;
+global using TechZone.ViewModels.Products;

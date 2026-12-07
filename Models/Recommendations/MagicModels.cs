@@ -1,5 +1,3 @@
-using TechZone.Models;
-
 namespace TechZone.Models.Recommendations;
 
 public sealed class MagicRequest

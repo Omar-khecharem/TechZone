@@ -1,7 +1,5 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
-using TechZone.Interfaces;
-
 namespace TechZone.ViewComponents
 {
     public class CartBadgeViewComponent : ViewComponent

@@ -1,8 +1,5 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
-using TechZone.Interfaces;
-using TechZone.Models;
-
 namespace TechZone.ViewComponents
 {
     public class UserAvatarViewComponent : ViewComponent

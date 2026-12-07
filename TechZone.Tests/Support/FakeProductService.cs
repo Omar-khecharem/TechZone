@@ -1,6 +1,3 @@
-using TechZone.Interfaces;
-using TechZone.Models;
-
 namespace TechZone.Tests.Support;
 
 internal sealed class FakeProductService : IProductService

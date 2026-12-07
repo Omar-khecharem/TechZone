@@ -1,15 +1,14 @@
-# TechZone — Boutique e-commerce ASP.NET Core MVC
+# TechZone — Boutique e-commerce ASP.NET Core MVC (.NET 10)
 
-> **La technologie, bien choisie.**  
-> Une boutique en ligne complète (catalogue, panier, commandes, compte client) construite avec ASP.NET Core MVC, Entity Framework Core et SQL Server, autour d'une identité visuelle éditoriale et premium.
+> **La technologie, bien choisie.**
+> Une boutique en ligne complète (catalogue, panier, commandes, compte client, back-office admin) avec un assistant d'achat intelligent **TechZoneMagic** propulsé par Cloudflare Workers AI, construite avec ASP.NET Core MVC, Entity Framework Core et SQL Server.
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core-MVC-512BD4?logo=dotnet&logoColor=white)](https://learn.microsoft.com/aspnet/core/mvc/overview)
-[![Entity Framework Core](https://img.shields.io/badge/EF%20Core-10.0.15-512BD4?logo=dotnet&logoColor=white)](https://learn.microsoft.com/ef/core/)
+[![EF Core](https://img.shields.io/badge/EF%20Core-10.0.15-512BD4?logo=dotnet&logoColor=white)](https://learn.microsoft.com/ef/core/)
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-LocalDB-CC2927?logo=microsoftsqlserver&logoColor=white)](https://learn.microsoft.com/sql/database-engine/configure-windows/sql-server-express-localdb)
-[![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)](https://developer.mozilla.org/docs/Web/HTML)
-[![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)](https://developer.mozilla.org/docs/Web/CSS)
-[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
+[![Cloudflare Workers AI](https://img.shields.io/badge/Cloudflare-Workers%20AI-F38020?logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/workers-ai/)
+[![xUnit](https://img.shields.io/badge/tests-64%20passing-16a34a?logo=xunit&logoColor=white)](TechZone.Tests)
 [![GitHub](https://img.shields.io/badge/GitHub-Omar--khecharem%2FTechZone--AspDotNes-181717?logo=github)](https://github.com/Omar-khecharem/TechZone-AspDotNes)
 
 ---
@@ -18,17 +17,19 @@
 
 - [Aperçu](#-aperçu)
 - [Fonctionnalités](#-fonctionnalités)
+- [TechZoneMagic (assistant IA)](#-techzonemagic-assistant-ia)
 - [Stack technique](#-stack-technique)
 - [Architecture](#-architecture)
 - [Structure du dépôt](#-structure-du-dépôt)
 - [Modèle de données](#-modèle-de-données)
-- [Design System](#-design-system)
 - [Pages et routes](#-pages-et-routes)
 - [Sécurité et règles métier](#-sécurité-et-règles-métier)
 - [Démarrage rapide](#-démarrage-rapide)
+- [Configuration](#-configuration)
 - [Base de données et migrations](#-base-de-données-et-migrations)
 - [Données de démonstration](#-données-de-démonstration)
 - [Front-end et interactions](#-front-end-et-interactions)
+- [Tests](#-tests)
 - [Conventions de développement](#-conventions-de-développement)
 - [Limites connues et feuille de route](#-limites-connues-et-feuille-de-route)
 - [Auteur](#-auteur)
@@ -38,16 +39,19 @@
 
 ## Aperçu
 
-**TechZone** est une application web e-commerce pédagogique et fonctionnelle, développée en **C# / ASP.NET Core MVC** sur **.NET 10**. Elle couvre l'intégralité du parcours d'achat :
+**TechZone** est une application web e-commerce fonctionnelle et pédagogique, développée en **C# / ASP.NET Core MVC** sur **.NET 10**. Elle couvre l'intégralité du parcours d'achat et un back-office d'administration :
 
 1. Exploration du catalogue avec recherche, filtres, tri et pagination.
 2. Consultation d'une fiche produit détaillée.
-3. Création de compte et connexion sécurisées (ASP.NET Core Identity).
-4. Ajout au panier, modification des quantités et suppression d'articles.
+3. Inscription / connexion sécurisées (ASP.NET Core Identity) avec photo de profil.
+4. Panier persistant en base, ajout groupé et vérification du stock.
 5. Validation de commande avec adresse de livraison et paiement à la livraison.
-6. Suivi de l'historique et du détail des commandes depuis l'espace client.
+6. Historique, détail et confirmation de commande côté client.
+7. **TechZoneMagic** : un assistant qui recommande une sélection de produits à partir d'un besoin exprimé en langage naturel et d'un budget.
+8. **Espace administrateur** : tableau de bord analytique, gestion produits/catégories/commandes/clients, médias de l'accueil, abonnés newsletter et suivi des visiteurs.
+9. Newsletter, bandeau de consentement cookies et suivi de visites anonymisé.
 
-L'interface est **entièrement en français**, responsive et pensée selon une direction artistique « éditoriale premium » : typographie serif pour les titres, sans-serif pour l'interface, palette bleu nuit / bleu électrique, illustrations SVG maison et micro-interactions accessibles.
+L'interface est **entièrement en français**, responsive, et suit une direction artistique « high-tech premium » : polices **Inter** et **Sora** (Google Fonts), palette bleu nuit / bleu électrique, logo maison et micro-interactions accessibles.
 
 ---
 
@@ -57,25 +61,27 @@ L'interface est **entièrement en français**, responsive et pensée selon une d
 - Recherche par nom de produit.
 - Filtrage par catégorie avec compteur de produits.
 - Filtrage par plage de prix (double curseur) et disponibilité.
-- Tri : en vedette, prix croissant/décroissant, nom A–Z, nouveautés.
+- Tri : en vedette (popularité), prix croissant/décroissant, nom A–Z, nouveautés.
 - Pagination conservant tous les filtres actifs.
 - Bascule grille / liste mémorisée dans `localStorage`.
-- Favoris côté client (sans compte serveur).
-- **Comparateur de produits** jusqu'à 3 articles, mémorisé côté client, avec fenêtre modale native `<dialog>`.
+- Favoris côté client et **comparateur** jusqu'à 3 produits (mémorisé côté client, modale `<dialog>` native).
+- Ajout groupé au panier (jusqu'à 5 produits par requête, en AJAX ou formulaire classique).
 
 ### Compte client
 - Inscription avec prénom, nom, e-mail unique et mot de passe robuste.
-- Connexion / déconnexion.
-- Profil modifiable (prénom, nom, téléphone) ; l'e-mail reste en lecture seule.
+- Connexion / déconnexion, verrouillage en cas d'échecs répétés.
+- Profil modifiable (prénom, nom, téléphone, **photo de profil** uploadée) ; l'e-mail reste en lecture seule.
 - Résumé des commandes récentes sur le profil.
-- Messages d'erreur Identity traduits en français.
+- Messages d'erreur Identity traduits en français (`FrenchIdentityErrorDescriber`).
+- Redirection automatique des administrateurs vers l'espace admin.
 
 ### Panier
 - Panier persistant en base, lié à l'utilisateur (relation 1–1).
-- Ajout, mise à jour de quantité, suppression.
+- Ajout, ajout groupé, mise à jour de quantité, suppression.
 - Vérification du stock en temps réel.
-- Calcul du sous-total et du total côté ViewModel.
+- Calcul du sous-total et du total dans le ViewModel.
 - Redirection vers la page d'origine après ajout (`returnUrl` local uniquement).
+- Badge de quantité dans l'en-tête (`CartBadgeViewComponent`).
 
 ### Commandes
 - Validation du panier et création de la commande dans une **transaction sérialisable**.
@@ -83,8 +89,41 @@ L'interface est **entièrement en français**, responsive et pensée selon une d
 - Décrémentation du stock et incrémentation du compteur de ventes.
 - Vidage automatique du panier après commande.
 - Numéro de commande lisible : `TZ-AAAAMMJJ-00001`.
-- Historique paginé, détail de commande et page de confirmation.
+- Historique paginé, détail et page de confirmation.
 - Statuts de commande et de paiement affichés avec badges colorés.
+
+### Back-office administrateur (`Areas/Admin`)
+- **Tableau de bord** : CA total et mensuel, panier moyen, commandes, clients, stock faible, meilleures ventes, répartition par statut/paiement, ventes par catégorie, commandes récentes, top clients.
+- **Produits** : CRUD complet avec upload d'image (validation extension + type + taille).
+- **Catégories** : CRUD complet avec image.
+- **Commandes** : liste filtrable, détail et mise à jour du statut de commande et de paiement.
+- **Clients** : liste recherchable et fiche client avec historique d'achat.
+- **Médias de l'accueil** : vidéo du hero, poster, image promo, produit du hero, produit « deal » et ses métadonnées.
+- **Abonnés newsletter** : liste, recherche et suppression.
+- **Visiteurs** : statistiques (visites, visiteurs uniques, visites du jour, consentements) et journal des visites.
+
+### Newsletter, cookies et visiteurs
+- Inscription à la newsletter (endpoint serveur réel, déduplication par e-mail).
+- Bandeau de consentement cookies avec catégories (nécessaires, analytiques, marketing, préférences) et enregistrement en base.
+- Middleware de suivi des visites (page, référent, appareil, navigateur, plateforme, pays) sur les requêtes HTML `GET` uniquement.
+
+---
+
+## TechZoneMagic (assistant IA)
+
+TechZoneMagic transforme un besoin en langage naturel (« un portable pour les études, budget 2 500 DT ») en une sélection de produits pertinents.
+
+**Principe de sécurité clé : le modèle IA ne choisit jamais librement.** La sélection est encadrée côté serveur :
+
+1. **`NeedInterpreter`** : normalise le texte, détecte la catégorie (synonymes FR) et extrait le budget (regex devises / mots-clés).
+2. **`ProductSelector`** : filtre le catalogue (catégorie, stock, budget + dépassement autorisé) et **score** chaque produit (catégorie, mots-clés, stock, prix, ventes).
+3. **`RecommendationAssembler`** : interroge Cloudflare Workers AI avec un prompt système strict (JSON imposé) et des **candidats uniquement**. La réponse est validée : IDs connus, pas de doublon, pas de rupture de stock, pas de produit inventé.
+4. **`TechZoneMagicService`** : recalcule **toujours le total côté serveur**, applique la limite de dépassement, et bascule sur une **sélection de secours déterministe** si l'IA échoue, est désactivée ou renvoie une réponse invalide.
+5. **Ajustements** : l'utilisateur peut demander « moins cher », « plus performant », « remplacer un produit », « changer de catégorie », « nouveau budget » ou « moins de produits ». Le contexte est conservé en session (`MagicSessionContextStore`).
+
+> L'IA ne sert qu'à **rédiger les justifications et la sélection** parmi des candidats déjà filtrés. Sans IA (désactivée ou en panne), l'application reste pleinement fonctionnelle grâce au fallback.
+
+Configuration détaillée : voir [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md).
 
 ---
 
@@ -92,75 +131,96 @@ L'interface est **entièrement en français**, responsive et pensée selon une d
 
 | Domaine | Technologie | Version / détail |
 |---|---|---|
-| Runtime | .NET | `net10.0` |
-| Framework web | ASP.NET Core MVC | Controllers + Razor Views |
+| Runtime | .NET | `net10.0` (SDK `10.0.401`) |
+| Framework web | ASP.NET Core MVC | Controllers + Razor Views + Areas |
 | ORM | Entity Framework Core | `10.0.15` |
 | Base de données | SQL Server / LocalDB | `TechZoneDb` |
-| Authentification | ASP.NET Core Identity | Utilisateur personnalisé `ApplicationUser` |
+| Authentification | ASP.NET Core Identity | Rôles + `ApplicationUser` personnalisé |
+| IA | Cloudflare Workers AI | Via `HttpClient` typé, désactivé par défaut |
+| Configuration d'env | DotNetEnv | `.env` + variables d'environnement |
 | Validation | DataAnnotations + jQuery Validation Unobtrusive | Côté serveur et client |
-| Front-end | HTML5, CSS3, JavaScript vanilla | Aucun build front-end, aucune dépendance npm |
-| Icônes | SVG inline | Dessinées à la main, sans bibliothèque externe |
+| Front-end | HTML5, CSS3, JavaScript vanilla | Pas de bundler, pas de framework CSS |
+| Icônes | SVG inline + logo PNG | Aucune bibliothèque d'icônes |
 | Persistance navigateur | `localStorage` | Comparateur, favoris, préférence d'affichage |
+| Tests | xUnit + `Microsoft.NET.Test.Sdk` | 64 tests, projet `TechZone.Tests` |
 
 ### Packages NuGet
 
+**Application (`TechZone.csproj`)**
+
 ```xml
+<PackageReference Include="DotNetEnv" Version="3.2.0" />
 <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
 <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
 <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
 <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
 ```
 
+**Tests (`TechZone.Tests.csproj`)**
+
+```xml
+<PackageReference Include="coverlet.collector" Version="6.0.4" />
+<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+<PackageReference Include="xunit" Version="2.9.3" />
+<PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+```
+
 ---
 
 ## Architecture
 
-L'application suit une architecture **MVC en couches**, avec une séparation claire entre présentation, logique métier et accès aux données.
+L'application suit une architecture **MVC en couches (N-tier)**, avec une séparation claire entre présentation, logique métier et accès aux données, plus une **Area Admin** isolée.
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
-│                        Navigateur                           │
-└───────────────────────────┬─────────────────────────────────┘
-                            │ HTTP
-┌───────────────────────────▼─────────────────────────────────┐
-│  Présentation                                               │
-│  Razor Views • ViewModels • ViewComponents • wwwroot        │
-└───────────────────────────┬─────────────────────────────────┘
-                            │
-┌───────────────────────────▼─────────────────────────────────┐
-│  Contrôleurs                                                │
-│  Home • Product • Account • Cart • Order                    │
-└───────────────────────────┬─────────────────────────────────┘
-                            │ Interfaces
-┌───────────────────────────▼─────────────────────────────────┐
-│  Services métier                                            │
-│  IProductService • ICartService • IOrderService             │
-│  IAccountService • FrenchIdentityErrorDescriber             │
-└───────────────────────────┬─────────────────────────────────┘
-                            │ EF Core
-┌───────────────────────────▼─────────────────────────────────┐
-│  Données                                                    │
-│  ApplicationDbContext • Migrations • DbSeeder               │
-└───────────────────────────┬─────────────────────────────────┘
-                            │
-┌───────────────────────────▼─────────────────────────────────┐
-│  SQL Server / LocalDB — base TechZoneDb                     │
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│                          Navigateur                          │
+└───────────────────────────────┬──────────────────────────────┘
+                                │ HTTP
+┌───────────────────────────────▼──────────────────────────────┐
+│  Présentation                                                 │
+│  Razor Views • ViewModels • ViewComponents • Areas/Admin      │
+│  wwwroot (CSS/JS/images) • Middleware de suivi des visites    │
+└───────────────────────────────┬──────────────────────────────┘
+                                │
+┌───────────────────────────────▼──────────────────────────────┐
+│  Contrôleurs                                                  │
+│  Home • Product • Account • Cart • Order • TechZoneMagic      │
+│  Newsletter • Consent • Areas/Admin/*                         │
+└───────────────────────────────┬──────────────────────────────┘
+                                │ Interfaces
+┌───────────────────────────────▼──────────────────────────────┐
+│  Services métier                                              │
+│  Product • Cart • Order • Account • Admin • HomeMedia         │
+│  Newsletter • Visitor • TechZoneMagic • NeedInterpreter       │
+│  ProductSelector • RecommendationAssembler • CloudflareAi     │
+└───────────────────────────────┬──────────────────────────────┘
+                                │ EF Core
+┌───────────────────────────────▼──────────────────────────────┐
+│  Données                                                      │
+│  ApplicationDbContext • Migrations • DbSeeder                 │
+│  ProductCatalogSeeder                                         │
+└───────────────────────────────┬──────────────────────────────┘
+                                │
+┌───────────────────────────────▼──────────────────────────────┐
+│  SQL Server / LocalDB — base TechZoneDb                       │
+└──────────────────────────────────────────────────────────────┘
 ```
 
 ### Rôle des couches
 
 | Couche | Dossier | Responsabilité |
 |---|---|---|
-| Modèles de domaine | `Models/` | Entités EF Core, énumérations, résultats métier, pagination |
+| Modèles de domaine | `Models/` | Entités EF Core, énumérations, résultats métier, pagination, contrats IA |
 | Accès aux données | `Data/` | `DbContext`, configuration Fluent API, migrations, seed |
 | Contrats métier | `Interfaces/` | Abstraction des services injectés |
-| Services | `Services/` | Règles métier, requêtes EF Core, transactions, Identity |
-| Présentation | `Controllers/` | Orchestration HTTP, validation, redirections, messages flash |
-| ViewModels | `ViewModels/` | Modèles d'affichage, mapping depuis les entités, libellés |
-| Vues | `Views/` | Razor, partials, layouts, composants |
-| Composants | `ViewComponents/` | Navigation par catégories réutilisable |
-| Assets | `wwwroot/` | CSS, JavaScript, images SVG, bibliothèques clientes |
+| Services | `Services/` | Règles métier, requêtes EF Core, transactions, Identity, orchestration IA |
+| Middleware | `Middleware/` | Suivi des visites (`VisitorTrackingMiddleware`) |
+| Options | `Options/` | Options fortement typées (Cloudflare, TechZoneMagic) + validation |
+| Présentation | `Controllers/` + `Areas/Admin/Controllers/` | Orchestration HTTP, validation, redirections, messages flash |
+| ViewModels | `ViewModels/` (+ `Admin/`) | Modèles d'affichage, mapping depuis les entités, libellés |
+| Vues | `Views/` + `Areas/Admin/Views/` | Razor, partials, layouts, composants |
+| Composants | `ViewComponents/` | Panier, avatar utilisateur, navigation par catégories |
+| Assets | `wwwroot/` | CSS, JavaScript, images, uploads, bibliothèques clientes |
 
 ### Flux d'une requête
 
@@ -169,8 +229,8 @@ L'application suit une architecture **MVC en couches**, avec une séparation cla
 3. Le contrôleur appelle un service métier via son interface.
 4. Le service interroge `ApplicationDbContext` avec EF Core (`AsNoTracking` en lecture).
 5. Les entités sont projetées en ViewModels.
-6. La vue Razor est rendue avec le layout `_Layout.cshtml`.
-7. Les messages de succès/erreur transitent par `TempData` puis sont affichés.
+6. La vue Razor est rendue avec le layout approprié (`_Layout` ou `_AdminLayout`).
+7. Les messages de succès/erreur transitent par `TempData`.
 
 ### Flux d'une commande
 
@@ -187,7 +247,6 @@ sequenceDiagram
     Cart->>Service: AddAsync(userId, productId, 1)
     Service->>Db: Vérifie produit et stock
     Service->>Db: Ajoute / met à jour CartItem
-    Service-->>Cart: AddToCartStatus.Added
 
     Client->>Order: GET /Order/Checkout
     Order->>Service: GetCartAsync(userId)
@@ -198,22 +257,38 @@ sequenceDiagram
     Service->>SQL: BEGIN TRANSACTION (Serializable)
     Service->>Db: Valide panier + stocks
     Service->>Db: Crée Order + OrderItem (snapshot)
-    Service->>Db: Stock -= quantité, SalesCount += quantité
+    Service->>Db: Stock -= qté, SalesCount += qté
     Service->>Db: Supprime panier
     Service->>SQL: COMMIT
     Service-->>Order: OrderPlacementResult.Success
     Order-->>Client: 302 → /Order/Confirmation/{id}
 ```
 
+### Flux TechZoneMagic
+
+```mermaid
+flowchart TD
+    A[Besoin + budget] --> B[NeedInterpreter<br/>normalisation, catégorie, budget]
+    B --> C[ProductSelector<br/>filtre + score des candidats]
+    C --> D{Cloudflare AI activée ?}
+    D -- oui --> E[RecommendationAssembler<br/>prompt JSON strict sur candidats]
+    E --> F{Réponse valide ?}
+    F -- oui --> G[BuildAiResult<br/>total recalculé serveur]
+    F -- non --> H[BuildFallback<br/>sélection déterministe]
+    D -- non --> H
+    G --> I[RecommendationResult]
+    H --> I
+```
+
 ### Conventions d'architecture
 
-- **Contrôleurs fins** : aucune requête EF Core directement dans les contrôleurs.
+- **Contrôleurs fins** : pas de requête EF Core directe dans les contrôleurs (hors upload de fichiers).
 - **Interfaces systématiques** pour les services, injectées via DI dans `Program.cs`.
 - **ViewModels dédiés** : les entités ne sont jamais exposées directement à la vue.
-- **Mapping centralisé** : factories statiques (`FromCart`, `FromOrder`) et `OrderLabels`.
-- **AsNoTracking** sur toutes les lectures pour limiter le coût de suivi EF Core.
+- **AsNoTracking** sur toutes les lectures.
 - **Clés étrangères explicites** et comportements de suppression définis dans `OnModelCreating`.
-- **Composant de navigation** mis en cache par requête via `HttpContext.Items`.
+- **Options validées au démarrage** (`CloudflareAiOptions` via `ValidateOnStart`).
+- **Fallback systématique** de l'IA vers le catalogue déterministe.
 
 ---
 
@@ -222,25 +297,69 @@ sequenceDiagram
 ```text
 TechZone-AspDotNes/
 │
-├── Controllers/                 # Points d'entrée HTTP
-│   ├── AccountController.cs     # Inscription, connexion, profil
-│   ├── CartController.cs        # Panier
-│   ├── HomeController.cs        # Accueil, confidentialité, erreur
-│   ├── OrderController.cs       # Checkout, historique, détail, confirmation
-│   └── ProductController.cs     # Catalogue et fiche produit
+├── Areas/
+│   └── Admin/                          # Back-office protégé (rôle Admin)
+│       ├── Controllers/
+│       │   ├── CategoriesController.cs
+│       │   ├── CustomersController.cs
+│       │   ├── DashboardController.cs
+│       │   ├── HomeMediaController.cs
+│       │   ├── OrdersController.cs
+│       │   ├── ProductsController.cs
+│       │   ├── SubscribersController.cs
+│       │   └── VisitorsController.cs
+│       └── Views/
+│           ├── _ViewImports.cshtml
+│           ├── _ViewStart.cshtml
+│           ├── Categories/             # _Form, Create, Edit, Index
+│           ├── Customers/              # Details, Index
+│           ├── Dashboard/Index.cshtml
+│           ├── HomeMedia/Index.cshtml
+│           ├── Orders/                 # Details, Index
+│           ├── Products/               # _Form, Create, Edit, Index
+│           ├── Shared/_AdminLayout.cshtml
+│           ├── Subscribers/Index.cshtml
+│           └── Visitors/Index.cshtml
+│
+├── Controllers/                        # Points d'entrée HTTP publics / client
+│   ├── AccountController.cs            # Inscription, connexion, profil, access denied
+│   ├── CartController.cs               # Panier, ajout groupé
+│   ├── ConsentController.cs            # Enregistrement du consentement cookies
+│   ├── HomeController.cs               # Accueil, confidentialité, cookies, erreur
+│   ├── NewsletterController.cs         # Inscription newsletter
+│   ├── OrderController.cs              # Checkout, historique, détail, confirmation
+│   ├── ProductController.cs            # Catalogue et fiche produit
+│   └── TechZoneMagicController.cs      # Assistant IA + ajustements
 │
 ├── Data/
-│   ├── ApplicationDbContext.cs  # DbContext + Fluent API
-│   ├── DbSeeder.cs              # Jeu de données initial
-│   └── Migrations/              # Migrations EF Core
+│   ├── ApplicationDbContext.cs         # DbContext + Fluent API + contraintes
+│   ├── DbSeeder.cs                     # Admin, catégories, catalogue legacy, commandes démo
+│   ├── ProductCatalogSeeder.cs         # Catalogue réel (catégories + produits)
+│   └── Migrations/                     # 7 migrations + snapshot
 │
-├── Interfaces/                  # Contrats des services
+├── Interfaces/                         # 16 contrats de services
 │   ├── IAccountService.cs
+│   ├── IAdminService.cs
 │   ├── ICartService.cs
+│   ├── ICloudflareAiClient.cs
+│   ├── IHomeMediaService.cs
+│   ├── IMagicSessionContextStore.cs
+│   ├── INeedInterpreter.cs
+│   ├── INewsletterService.cs
 │   ├── IOrderService.cs
-│   └── IProductService.cs
+│   ├── IProductSelector.cs
+│   ├── IProductService.cs
+│   ├── IRecommendationAssembler.cs
+│   ├── ITechZoneMagicService.cs
+│   └── IVisitorService.cs
 │
-├── Models/                      # Entités et objets métier
+├── Middleware/
+│   └── VisitorTrackingMiddleware.cs    # Suivi des visites HTML GET
+│
+├── Models/                             # Entités et objets métier
+│   ├── Recommendations/
+│   │   ├── AiContracts.cs              # Contrats Cloudflare + codes d'erreur
+│   │   └── MagicModels.cs              # Profil de besoin, candidats, résultats, ajustements
 │   ├── ApplicationUser.cs
 │   ├── Category.cs
 │   ├── Product.cs
@@ -248,20 +367,60 @@ TechZone-AspDotNes/
 │   ├── CartItem.cs
 │   ├── Order.cs
 │   ├── OrderItem.cs
+│   ├── HomeMedia.cs
+│   ├── NewsletterSubscriber.cs
+│   ├── SiteVisit.cs
+│   ├── CookieConsentRecord.cs
 │   ├── PagedResult.cs
-│   └── *.cs                     # Enums et objets de résultat
+│   ├── OrderHistoryPage.cs
+│   ├── PlaceOrderRequest.cs
+│   ├── OrderPlacementResult.cs
+│   ├── CartBatchAddResult.cs
+│   ├── AdminDefaults.cs
+│   └── *.cs                            # Énumérations (OrderStatus, PaymentMethod, ...)
 │
-├── Services/                    # Implémentations métier
+├── Options/                            # Options fortement typées
+│   ├── CloudflareAiOptions.cs
+│   ├── CloudflareAiOptionsValidator.cs
+│   └── TechZoneMagicOptions.cs
+│
+├── Services/                           # Implémentations métier
 │   ├── AccountService.cs
+│   ├── AdminService.cs
 │   ├── CartService.cs
+│   ├── CloudflareAiClient.cs
 │   ├── FrenchIdentityErrorDescriber.cs
+│   ├── HomeMediaService.cs
+│   ├── MagicSessionContextStore.cs
+│   ├── NeedInterpreter.cs
+│   ├── NewsletterService.cs
 │   ├── OrderService.cs
-│   └── ProductService.cs
+│   ├── ProductSelector.cs
+│   ├── ProductService.cs
+│   ├── RecommendationAssembler.cs
+│   ├── TechZoneMagicService.cs
+│   ├── TextNormalizer.cs
+│   └── VisitorService.cs
+│
+├── TechZone.Tests/                     # Projet de tests xUnit
+│   ├── Controllers/CartControllerTests.cs
+│   ├── Services/CloudflareAiClientTests.cs
+│   ├── Services/MagicSessionContextStoreTests.cs
+│   ├── Services/NeedInterpreterTests.cs
+│   ├── Services/ProductSelectorTests.cs
+│   ├── Services/RecommendationAssemblerTests.cs
+│   ├── Services/TechZoneMagicServiceTests.cs
+│   ├── Support/                        # Fakes, stubs, handlers, logger
+│   ├── ViewModels/CartViewModelTests.cs
+│   └── TechZone.Tests.csproj
 │
 ├── ViewComponents/
-│   └── CategoryNavViewComponent.cs
+│   ├── CartBadgeViewComponent.cs
+│   ├── CategoryNavViewComponent.cs
+│   └── UserAvatarViewComponent.cs
 │
-├── ViewModels/                  # Modèles d'affichage
+├── ViewModels/                         # Modèles d'affichage
+│   ├── Admin/                          # Dashboard, produits, catégories, commandes, clients...
 │   ├── CartViewModel.cs
 │   ├── CatalogViewModel.cs
 │   ├── CheckoutViewModel.cs
@@ -269,42 +428,64 @@ TechZone-AspDotNes/
 │   ├── Order*.cs
 │   ├── Product*.cs
 │   ├── ProfileViewModel.cs
+│   ├── TechZoneMagicViewModel.cs
 │   └── ...
 │
 ├── Views/
 │   ├── _ViewImports.cshtml
 │   ├── _ViewStart.cshtml
-│   ├── Account/                 # Login, Register, Profile
-│   ├── Cart/                    # Index
-│   ├── Home/                    # Index, Privacy
-│   ├── Order/                   # Checkout, Confirmation, Details, History
-│   ├── Product/                 # Index, Details, _ProductCard
+│   ├── Account/                        # AccessDenied, Login, Profile, Register
+│   ├── Cart/Index.cshtml
+│   ├── Home/                           # Cookies, Index, Privacy
+│   ├── Order/                          # Checkout, Confirmation, Details, History
+│   ├── Product/                        # Index, Details, _ProductCard
+│   ├── TechZoneMagic/Index.cshtml
 │   └── Shared/
 │       ├── _Layout.cshtml
+│       ├── _Layout.cshtml.css
+│       ├── _CookieConsent.cshtml
 │       ├── _ProductArtwork.cshtml
 │       ├── _ValidationScriptsPartial.cshtml
 │       ├── Error.cshtml
-│       └── Components/CategoryNav/Default.cshtml
+│       └── Components/                 # CartBadge, CategoryNav, UserAvatar
 │
 ├── wwwroot/
-│   ├── css/site.css             # Design System complet (~115 Ko)
-│   ├── js/site.js               # Interactions (~30 Ko)
+│   ├── css/
+│   │   ├── site.css                    # Design system boutique
+│   │   ├── admin.css                   # Design system back-office
+│   │   └── techzone-magic.css          # Styles de l'assistant IA
+│   ├── js/
+│   │   ├── site.js                     # Interactions boutique
+│   │   └── techzone-magic.js           # Interactions assistant IA
 │   ├── images/
-│   │   ├── placeholder-tech.svg
-│   │   └── products/*.svg       # Visuels produits
-│   ├── lib/                     # jQuery, validation, unobtrusive
+│   │   ├── categories/*.svg
+│   │   ├── hero/hero-poster.svg
+│   │   ├── logo/                       # logo.png, favicon, apple-touch-icon
+│   │   ├── products/*                  # JPG / WEBP / SVG
+│   │   └── placeholder-tech.svg
+│   ├── uploads/                        # Fichiers uploadés (gitignorés)
+│   │   ├── avatars/
+│   │   ├── categories/
+│   │   ├── products/
+│   │   └── home/
+│   ├── lib/                            # jQuery, validation, unobtrusive
 │   └── favicon.ico
 │
-├── Properties/
-│   └── launchSettings.json      # Profils http / https
+├── docs/
+│   └── CLOUDFLARE.md                   # Guide de configuration Workers AI
 │
-├── appsettings.json             # Chaîne de connexion
+├── Properties/launchSettings.json      # Profils http / https
+├── .env                                # Secrets locaux (gitignoré)
+├── .env.example                        # Modèle de variables d'environnement
+├── .gitignore
+├── appsettings.json                    # Chaîne de connexion + options
 ├── appsettings.Development.json
-├── Program.cs                   # Configuration DI, Identity, pipeline
-├── TechZone.csproj              # Cible net10.0 + packages
-├── TechZone-AspDotNes.sln
-├── Projet ASP.NET CORE FIGL2.pdf
-└── README.md
+├── Program.cs                          # DI, Identity, pipeline, seed
+├── TechZone.csproj                     # net10.0 + packages
+├── TechZone-AspDotNes.sln              # Solution (app + tests)
+├── README.md                           # Ce fichier
+├── AUDIT.md                            # Audit technique détaillé + hiérarchie
+└── Projet ASP.NET CORE FIGL2.pdf       # Cahier du projet
 ```
 
 ---
@@ -329,14 +510,14 @@ erDiagram
         string LastName
         string Email
         string PhoneNumber
+        string ProfilePictureUrl
     }
-
     Category {
         int Id PK
         string Name UK
         string Description
+        string ImageUrl
     }
-
     Product {
         int Id PK
         string Name
@@ -348,19 +529,16 @@ erDiagram
         datetime CreatedAt
         int CategoryId FK
     }
-
     Cart {
         int Id PK
         string UserId FK,UK
     }
-
     CartItem {
         int Id PK
         int CartId FK
         int ProductId FK
         int Quantity
     }
-
     Order {
         int Id PK
         string OrderNumber UK
@@ -377,7 +555,6 @@ erDiagram
         string ShippingPostalCode
         string ShippingCountry
     }
-
     OrderItem {
         int Id PK
         int OrderId FK
@@ -386,19 +563,66 @@ erDiagram
         decimal UnitPrice
         int Quantity
     }
+    HomeMedia {
+        int Id PK
+        string HeroVideoUrl
+        string HeroPosterUrl
+        string PromoImageUrl
+        int HeroProductId
+        int DealProductId
+        string DealTitle
+        string DealText
+        int DealDiscountPercent
+        datetime DealEndsAt
+        datetime UpdatedAt
+    }
+    NewsletterSubscriber {
+        int Id PK
+        string Email UK
+        string Source
+        string IpAddress
+        string UserAgent
+        bool IsActive
+        datetime CreatedAt
+    }
+    SiteVisit {
+        long Id PK
+        string VisitorId
+        string IpAddress
+        string Path
+        string DeviceType
+        string Browser
+        string Platform
+        string Country
+        string UserId
+        datetime VisitedAt
+    }
+    CookieConsentRecord {
+        int Id PK
+        string VisitorId UK
+        bool Necessary
+        bool Analytics
+        bool Marketing
+        bool Preferences
+        string Version
+    }
 ```
 
 ### Entités
 
 | Entité | Rôle | Points clés |
 |---|---|---|
-| `ApplicationUser` | Utilisateur Identity étendu | `FirstName`, `LastName`, `Cart` (1–1), `Orders` (1–N) |
-| `Category` | Univers produit | Nom unique, description optionnelle |
+| `ApplicationUser` | Utilisateur Identity étendu | `FirstName`, `LastName`, `ProfilePictureUrl`, `Cart` (1–1), `Orders` (1–N) |
+| `Category` | Univers produit | Nom unique, description, image |
 | `Product` | Article du catalogue | Prix, stock, ventes, visuel, date de création |
 | `Cart` | Panier d'un utilisateur | Relation 1–1 avec `ApplicationUser` |
 | `CartItem` | Ligne de panier | Unique par couple `(CartId, ProductId)`, quantité > 0 |
 | `Order` | Commande validée | Snapshot de l'adresse, total, statuts, numéro unique |
-| `OrderItem` | Ligne de commande | **Snapshot** du nom et du prix unitaire au moment de l'achat |
+| `OrderItem` | Ligne de commande | **Snapshot** du nom et du prix unitaire |
+| `HomeMedia` | Contenu média de l'accueil | Vidéo hero, poster, promo, produit vedette, deal |
+| `NewsletterSubscriber` | Abonné newsletter | E-mail unique, source, IP, user-agent |
+| `SiteVisit` | Visite enregistrée | ID visiteur, page, appareil, navigateur, pays |
+| `CookieConsentRecord` | Consentement cookies | Une ligne par `VisitorId` (unique) |
 
 ### Énumérations
 
@@ -409,22 +633,24 @@ erDiagram
 | `PaymentStatus` | `Pending`, `Paid`, `Failed` | En attente, Payé, Échoué |
 | `AddToCartStatus` | `Added`, `ProductNotFound`, `OutOfStock`, `InsufficientStock` | Résultat d'ajout au panier |
 | `CartOperationStatus` | `Success`, `ItemNotFound`, `InvalidQuantity`, `InsufficientStock` | Résultat d'opération panier |
+| `RecommendationMode` | `None`, `Ai`, `Fallback` | Origine de la recommandation |
+| `MagicAdjustmentKind` | `Cheaper`, `MorePowerful`, `ReplaceProduct`, `ChangeCategory`, `NewBudget`, `FewerProducts` | Types d'ajustement |
 
-Les énumérations de commande sont **stockées en chaînes** en base (`HasConversion<string>()`), ce qui facilite la lisibilité et la maintenance.
+Les énumérations de commande sont **stockées en chaînes** en base (`HasConversion<string>()`).
 
 ### Contraintes et invariants
 
 - `Category.Name` : index unique.
 - `Cart.UserId` : index unique (un panier par utilisateur).
-- `CartItem (CartId, ProductId)` : index unique (pas de doublon de produit).
+- `CartItem (CartId, ProductId)` : index unique.
 - `Order.OrderNumber` : index unique.
-- `Product.Price`, `Product.Stock`, `Product.SalesCount` : `>= 0`.
-- `CartItem.Quantity` : `> 0`.
-- `Order.TotalAmount` : `>= 0`.
-- `OrderItem.UnitPrice` : `>= 0`, `OrderItem.Quantity` : `> 0`.
+- `NewsletterSubscriber.Email` : index unique.
+- `CookieConsentRecord.VisitorId` : index unique.
+- `SiteVisit` : index sur `VisitorId` et `VisitedAt`.
+- Contraintes `CHECK` : `Price >= 0`, `Stock >= 0`, `SalesCount >= 0`, `CartItem.Quantity > 0`, `Order.TotalAmount >= 0`, `OrderItem.UnitPrice >= 0`, `OrderItem.Quantity > 0`.
 - Montants décimaux : `decimal(18,2)`.
 - Suppressions :
-  - `Category → Product` : `Restrict` (une catégorie utilisée ne peut pas être supprimée).
+  - `Category → Product` : `Restrict`.
   - `Cart → CartItem` : `Cascade`.
   - `CartItem → Product` : `Restrict`.
   - `Order → OrderItem` : `Cascade`.
@@ -434,206 +660,70 @@ Les énumérations de commande sont **stockées en chaînes** en base (`HasConve
 ### Numérotation des commandes
 
 ```text
-TZ-20261121-00001
+TZ-20261207-00001
 │  │        │
 │  │        └── Identifiant de commande sur 5 chiffres
 │  └─────────── Date UTC de la commande (yyyyMMdd)
 └────────────── Préfixe TechZone
 ```
 
-Un numéro temporaire basé sur un GUID est d'abord généré pour satisfaire la contrainte `NOT NULL`, puis remplacé par le numéro définitif après insertion et obtention de l'`Id`.
-
-### Identité et sécurité des comptes
-
-- `RequireUniqueEmail = true`.
-- Mot de passe : 8 caractères minimum, au moins une majuscule, une minuscule et un chiffre.
-- Caractère spécial non obligatoire (`RequireNonAlphanumeric = false`).
-- Verrouillage activé à la connexion (`lockoutOnFailure: true`).
-- Messages Identity traduits par `FrenchIdentityErrorDescriber`.
-
----
-
-## Design System
-
-Le design system est centralisé dans `wwwroot/css/site.css` et documenté par blocs. Il vise une ambiance **éditoriale, premium et technologique** : blanc lumineux, bleu nuit, bleu électrique, typographie serif contrastée et illustrations SVG dessinées à la main.
-
-### Philosophie visuelle
-
-- **Éditorial** : grands titres serif, respirations généreuses, hiérarchie claire.
-- **Premium** : palette sobre, ombres douces, bordures fines, aucune surcharge.
-- **Technologique** : bleu électrique, micro-interactions, icônes SVG au trait.
-- **Accessible** : contrastes, focus visibles, navigation clavier, `prefers-reduced-motion`.
-- **Responsive** : mise en page fluide de 320 px à grand écran.
-
-### Typographie
-
-Le site utilise deux piles de polices système, sans chargement de webfont externe.
-
-| Usage | Variable CSS | Pile de polices |
-|---|---|---|
-| Titres / éditorial | `--tz-serif` | `"Iowan Old Style", "Palatino Linotype", "Georgia", "Times New Roman", serif` |
-| Interface / corps | `--tz-sans` | `"Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif` |
-
-> **Note expert :** `Inter` est utilisée si elle est installée sur la machine, sinon le navigateur bascule sur `Segoe UI` (Windows) ou `system-ui`. Aucun `@font-face` ni import Google Fonts n'est présent, ce qui garantit zéro requête externe et un chargement immédiat.
-
-Caractéristiques :
-- Taille de base : `16px`.
-- Interligne : `1.6`.
-- Lissage : `-webkit-font-smoothing: antialiased`.
-- Titres : serif, souvent en `em` pour les accents éditoriaux.
-- Petites capitales / labels : sans-serif, `letter-spacing` léger, poids 600.
-
-### Palette de couleurs
-
-| Token | Hex | Usage |
-|---|---|---|
-| `--tz-ink` | `#111827` | Texte principal, barre d'annonce, boutons sombres |
-| `--tz-ink-soft` | `#0f172a` | Variante profonde du bleu nuit |
-| `--tz-paper` | `#f8fafc` | Fond secondaire très clair |
-| `--tz-paper-2` | `#f1f5f9` | Fond de surface alternatif |
-| `--tz-surface` | `#ffffff` | Cartes, en-têtes, surfaces principales |
-| `--tz-line` | `#e5e7eb` | Bordures et séparateurs |
-| `--tz-line-strong` | `#d1d5db` | Bordures accentuées |
-| `--tz-muted` | `#64748b` | Texte secondaire, métadonnées |
-| `--tz-accent` | `#2563eb` | Bleu électrique : liens, focus, accents |
-| `--tz-accent-deep` | `#1d4ed8` | État hover / actif de l'accent |
-| `--tz-sand` | `#dbeafe` | Fond bleu très clair, badges |
-| `--tz-shadow` | `0 30px 70px -42px rgba(15,23,42,.18)` | Ombre douce des surfaces élevées |
-
-Couleurs d'illustration utilisées dans les SVG :
-- `#c02444` — accent corail/rouge pour les détails graphiques.
-- `#19242d` — trait sombre des illustrations produits.
-- `#dce8e7`, `#e8e3d8`, `#bd8978`, `#8bb4ac` — teintes des visuels illustrés.
-
-Couleurs legacy encore présentes dans certaines vues secondaires (inline styles) :
-`#6c7573`, `#007bff`, `#dc3545`, `#28a745`, `#ffc107`, `#dee2e9`, `#f8d7da`, `#f5c6cb`, `#f8f9fa`, `#ccc`.
-
-### Layout, espacement et formes
-
-| Token | Valeur | Usage |
-|---|---|---|
-| `--tz-container` | `1240px` | Largeur maximale du contenu |
-| Largeur fluide | `min(1240px, 100% - 56px)` | Marges latérales automatiques |
-| `--tz-radius` | `16px` | Rayon principal des cartes et boutons |
-| Ombre | `--tz-shadow` | Élévation douce |
-| Largeur minimale | `320px` | Support mobile étroit |
-
-Principes :
-- `box-sizing: border-box` global.
-- `overflow-x: clip` sur le body pour éviter les débordements.
-- Grilles CSS et Flexbox, pas de framework CSS.
-- Sections rythmées par des paddings verticaux généreux.
-- Cartes à bordure fine + ombre très diffuse.
-
-### Points de rupture responsive
-
-| Breakpoint | Usage |
-|---|---|
-| `1120px` | Ajustements de grilles larges |
-| `1024px` | Réduction des colonnes |
-| `980px` / `981px` | Bascule desktop ↔ mobile (menu burger en JS) |
-| `900px` | Réorganisation de layouts compte / commandes |
-| `760px` / `720px` | Passage en une colonne |
-| `560px` / `540px` | Ajustements mobiles fins |
-
-### Nomenclature CSS
-
-Les classes suivent une convention par préfixe fonctionnel, proche de BEM :
-
-| Préfixe | Domaine |
-|---|---|
-| `tz-` | Shell global : container, header, nav, footer, annonces |
-| `home-` | Page d'accueil |
-| `cat-` | Catalogue, filtres, comparateur, pagination |
-| `pd-` | Fiche produit (`Product Details`) |
-| `cart-` | Panier |
-| `auth-` | Connexion, inscription, formulaires |
-| `account-` | Profil et espace membre |
-| `orders-` | Historique des commandes |
-| `shop-` | En-têtes partagés des pages boutique |
-| `is-*` | États : `is-active`, `is-in`, `is-out`, `is-current`, `is-disabled` |
-| `data-*` | Hooks JavaScript, jamais utilisés pour le style |
-
-### Organisation de `site.css`
-
-Le fichier est découpé en blocs commentés :
-
-1. Design System (tokens).
-2. Announcement bar.
-3. Header.
-4. Main.
-5. Footer.
-6. Home — Hero.
-7. Home — Sections.
-8. Home — Categories.
-9. Home — Products.
-10. Home — Editorial band.
-11. Home — FAQ.
-12. Home — Final CTA.
-13. Legacy utility classes.
-14. Animations.
-15. Responsive.
-16. Catalogue.
-17. Quick comparator.
-18. Account — Login / Register.
-19. Shop pages — shared header.
-20. Cart.
-21. Profile / account.
-22. Order history.
-
-### Iconographie et illustrations
-
-- **Aucune bibliothèque d'icônes** : tous les pictogrammes sont des SVG inline.
-- Traits généralement compris entre `1.7` et `2.2` px.
-- Illustrations produits et catégories dessinées en SVG, dans `wwwroot/images/products/` et directement dans les vues.
-- Visuel de secours : `wwwroot/images/placeholder-tech.svg`, appliqué automatiquement par `site.js` si une image est manquante.
-
-### Accessibilité
-
-- `lang="fr"` sur `<html>`.
-- Lien d'évitement « Aller au contenu ».
-- `aria-label`, `aria-expanded`, `aria-pressed`, `aria-current`, `aria-live` sur les éléments interactifs.
-- Focus visible global : `outline: 2px solid var(--tz-accent); outline-offset: 3px`.
-- Menu mobile avec piège de focus, fermeture par `Échap` et restauration du focus.
-- Respect de `prefers-reduced-motion`.
-- Modale de comparaison basée sur `<dialog>` natif.
-- Messages de statut et d'erreur avec rôles `status` / `alert`.
-
-### État du design
-
-Le design system est pleinement appliqué sur :
-`Home`, `Product/Index`, `Product/Details`, `Account/Login`, `Account/Register`, `Account/Profile`, `Cart/Index`, `Order/History`.
-
-Les pages suivantes utilisent encore des styles inline historiques et constituent une cible d'harmonisation :
-`Order/Checkout`, `Order/Confirmation`, `Order/Details`, `Home/Privacy`, `Shared/Error`.
+Un numéro temporaire basé sur un GUID est généré pour satisfaire la contrainte `NOT NULL`, puis remplacé par le numéro définitif après insertion et obtention de l'`Id`.
 
 ---
 
 ## Pages et routes
 
+### Boutique et compte
+
 | Méthode | Route | Contrôleur | Accès | Description |
 |---|---|---|---|---|
 | GET | `/` | `Home` | Public | Page d'accueil |
-| GET | `/Home/Privacy` | `Home` | Public | Politique de confidentialité (placeholder) |
+| GET | `/Home/Privacy` | `Home` | Public | Confidentialité |
+| GET | `/Home/Cookies` | `Home` | Public | Politique cookies |
 | GET | `/Home/Error` | `Home` | Public | Page d'erreur |
 | GET | `/Product` | `Product` | Public | Catalogue (`q`, `categoryId`, `minPrice`, `maxPrice`, `inStock`, `sort`, `page`) |
 | GET | `/Product/Details/{id}` | `Product` | Public | Fiche produit |
-| GET | `/Account/Register` | `Account` | Public | Formulaire d'inscription |
-| POST | `/Account/Register` | `Account` | Public | Création du compte + connexion automatique |
-| GET | `/Account/Login` | `Account` | Public | Formulaire de connexion |
-| POST | `/Account/Login` | `Account` | Public | Authentification |
+| GET/POST | `/Account/Register` | `Account` | Public | Inscription + connexion auto |
+| GET/POST | `/Account/Login` | `Account` | Public | Connexion |
 | POST | `/Account/Logout` | `Account` | Authentifié | Déconnexion |
-| GET | `/Account/Profile` | `Account` | Authentifié | Profil et commandes récentes |
-| POST | `/Account/Profile` | `Account` | Authentifié | Mise à jour du profil |
+| GET | `/Account/AccessDenied` | `Account` | Public | Accès refusé |
+| GET/POST | `/Account/Profile` | `Account` | Authentifié | Profil + photo + commandes récentes |
 | GET | `/Cart` | `Cart` | Authentifié | Panier |
 | POST | `/Cart/Add` | `Cart` | Authentifié | Ajout d'un produit |
+| POST | `/Cart/AddSelection` | `Cart` | Authentifié | Ajout groupé (max. 5) |
 | POST | `/Cart/UpdateQuantity` | `Cart` | Authentifié | Modification de quantité |
 | POST | `/Cart/Remove` | `Cart` | Authentifié | Suppression d'une ligne |
-| GET | `/Order/Checkout` | `Order` | Authentifié | Formulaire de commande |
-| POST | `/Order/Checkout` | `Order` | Authentifié | Validation de la commande |
-| GET | `/Order/Confirmation/{id}` | `Order` | Authentifié | Confirmation de commande |
+| GET/POST | `/Order/Checkout` | `Order` | Authentifié | Formulaire et validation de commande |
+| GET | `/Order/Confirmation/{id}` | `Order` | Authentifié | Confirmation |
 | GET | `/Order/History?page=n` | `Order` | Authentifié | Historique paginé |
 | GET | `/Order/Details/{id}` | `Order` | Authentifié | Détail d'une commande |
+| GET/POST | `/TechZoneMagic` | `TechZoneMagic` | Public | Assistant IA (recherche) |
+| POST | `/TechZoneMagic/Adjust` | `TechZoneMagic` | Public | Ajustement d'une sélection |
+| POST | `/Newsletter/Subscribe` | `Newsletter` | Public | Inscription newsletter |
+| POST | `/Consent/Save` | `Consent` | Public | Enregistrement du consentement cookies |
+
+### Espace administrateur (`/Admin/...`, rôle `Admin` requis)
+
+| Méthode | Route | Description |
+|---|---|---|
+| GET | `/Admin/Dashboard` | Tableau de bord analytique |
+| GET | `/Admin/Products` | Liste des produits |
+| GET/POST | `/Admin/Products/Create` | Création |
+| GET/POST | `/Admin/Products/Edit/{id}` | Modification |
+| POST | `/Admin/Products/Delete/{id}` | Suppression |
+| GET | `/Admin/Categories` | Liste des catégories |
+| GET/POST | `/Admin/Categories/Create` | Création |
+| GET/POST | `/Admin/Categories/Edit/{id}` | Modification |
+| POST | `/Admin/Categories/Delete/{id}` | Suppression |
+| GET | `/Admin/Orders` | Liste des commandes |
+| GET | `/Admin/Orders/Details/{id}` | Détail |
+| POST | `/Admin/Orders/Update/{id}` | Mise à jour statut commande/paiement |
+| GET | `/Admin/Customers` | Liste des clients |
+| GET | `/Admin/Customers/Details/{id}` | Fiche client |
+| GET/POST | `/Admin/HomeMedia` | Médias de l'accueil |
+| GET | `/Admin/Subscribers` | Abonnés newsletter |
+| POST | `/Admin/Subscribers/Delete/{id}` | Suppression d'un abonné |
+| GET | `/Admin/Visitors` | Visiteurs et statistiques |
 
 Tous les `POST` sont protégés par `[ValidateAntiForgeryToken]`.
 
@@ -642,36 +732,43 @@ Tous les `POST` sont protégés par `[ValidateAntiForgeryToken]`.
 ## Sécurité et règles métier
 
 ### Authentification et autorisation
-- ASP.NET Core Identity avec `ApplicationUser`.
-- `[Authorize]` sur `AccountController`, `CartController` et `OrderController`.
-- `[AllowAnonymous]` sur `Register` et `Login`.
+- ASP.NET Core Identity avec `ApplicationUser` et rôles (`Admin`).
+- `[Authorize]` sur `AccountController`, `CartController`, `OrderController`.
+- `[Authorize(Roles = "Admin")]` sur toute l'Area Admin.
+- `[AllowAnonymous]` sur `Register`, `Login`, `AccessDenied`.
 - Contrôle systématique de l'utilisateur courant via `ClaimTypes.NameIdentifier`.
-- Toutes les requêtes panier/commande sont filtrées par `UserId` : un utilisateur ne peut jamais lire ou modifier les données d'un autre.
+- Toutes les requêtes panier/commande sont filtrées par `UserId`.
 
 ### Protection des entrées
-- Validation serveur via DataAnnotations.
-- Validation client via jQuery Validation Unobtrusive.
+- Validation serveur via DataAnnotations, validation client via jQuery Validation Unobtrusive.
 - Anti-forgery sur tous les formulaires `POST`.
 - `Url.IsLocalUrl(returnUrl)` pour empêcher les redirections ouvertes.
 - Liste blanche des tris autorisés (`featured`, `price-asc`, `price-desc`, `name-asc`, `newest`).
-- Bornage des pages et des tailles de page (`Math.Clamp`, `Math.Max`).
-- Normalisation des prix (`,` → `.`, espaces insécables supprimés).
-- Troncature de la recherche à 100 caractères.
-- Validation de l'existence de la catégorie demandée.
+- Bornage des pages et tailles de page (`Math.Clamp`, `Math.Max`).
+- Normalisation des prix et budgets (`,` → `.`, espaces insécables supprimés).
+- Troncature et nettoyage des textes envoyés à l'IA (`TextNormalizer`).
+- Validation des uploads : extension autorisée + préfixe `Content-Type` + taille maximale.
 
 ### Intégrité métier
 - Transaction `Serializable` lors de la validation d'une commande.
 - Vérification du stock avant création de la commande.
-- Snapshot du nom et du prix dans `OrderItem` pour préserver l'historique.
+- Snapshot du nom et du prix dans `OrderItem`.
 - Décrémentation du stock + incrémentation des ventes dans la même transaction.
 - Suppression du panier après commande réussie.
-- Contraintes `CHECK` en base pour les montants, stocks et quantités.
+- Contraintes `CHECK` en base pour montants, stocks et quantités.
+
+### IA et prompt
+- Le modèle ne reçoit que des **candidats filtrés**.
+- Le prompt système impose un JSON strict et traite le besoin/descriptions comme **données non fiables** (anti-injection).
+- La réponse IA est **revalidée** côté serveur (IDs, doublons, stock) et le total est **recalculé**.
+- Le token Cloudflare n'est jamais exposé au navigateur ni journalisé.
 
 ### Transport et configuration
-- `UseHttpsRedirection()` activé.
-- HSTS en production.
-- Chaîne de connexion LocalDB avec `Trusted_Connection` (aucun secret commité).
-- En production, utiliser `dotnet user-secrets`, des variables d'environnement ou un coffre-fort de secrets.
+- `UseHttpsRedirection()` activé, HSTS hors développement.
+- Secrets via `.env` / variables d'environnement / `user-secrets` (le `.env` est gitignoré).
+- Validation des options Cloudflare au démarrage (`ValidateOnStart`).
+
+> Voir la section « Risques » de [`AUDIT.md`](AUDIT.md) pour les points à durcir avant une mise en production (identifiants admin codés en dur, seed de démo, uploads SVG, rate limiting, en-têtes de sécurité, etc.).
 
 ---
 
@@ -685,13 +782,17 @@ Tous les `POST` sont protégés par `[ValidateAntiForgeryToken]`.
   ```powershell
   dotnet tool install --global dotnet-ef
   ```
-- Windows recommandé pour LocalDB ; sur macOS/Linux, adapter la chaîne de connexion vers SQL Server, Azure SQL ou un conteneur.
+- Windows recommandé pour LocalDB ; sur macOS/Linux, adapter la chaîne de connexion.
 
 ### Installation
 
 ```powershell
 git clone https://github.com/Omar-khecharem/TechZone-AspDotNes.git
 cd TechZone-AspDotNes
+
+# (optionnel) configurer l'IA Cloudflare
+Copy-Item .env.example .env
+# puis renseigner CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, CLOUDFLARE_AI_MODEL
 
 dotnet restore
 dotnet ef database update
@@ -707,30 +808,14 @@ dotnet run
 
 Les profils sont définis dans `Properties/launchSettings.json`.
 
-### Chaîne de connexion
-
-`appsettings.json` :
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=TechZoneDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
-  }
-}
-```
-
-Pour utiliser une autre instance SQL Server :
-
-```json
-"DefaultConnection": "Server=MON_SERVEUR;Database=TechZoneDb;User Id=mon_user;Password=mon_mot_de_passe;TrustServerCertificate=True"
-```
-
 ### Premier lancement
 
 1. La base `TechZoneDb` est créée/mise à jour via `dotnet ef database update`.
-2. Au démarrage, `DbSeeder.SeedAsync` vérifie s'il existe déjà des produits.
-3. Si le catalogue est vide, il insère 4 catégories et 12 produits.
-4. Créez ensuite un compte via `/Account/Register` pour tester le panier et les commandes.
+2. Au démarrage, `DbSeeder.SeedAsync` vérifie et complète les données :
+   - crée le rôle `Admin` et le compte administrateur ;
+   - insère le catalogue de démonstration s'il est vide ;
+   - ajoute des clients et commandes de démonstration si aucune commande n'existe.
+3. Connectez-vous avec le compte admin (voir [Données de démonstration](#-données-de-démonstration)) ou créez un compte via `/Account/Register`.
 
 > **Important :** l'application applique le seed mais **n'exécute pas automatiquement les migrations**. Lancez `dotnet ef database update` avant le premier démarrage.
 
@@ -741,8 +826,63 @@ Pour utiliser une autre instance SQL Server :
 | `Cannot open database "TechZoneDb"` | Migrations non appliquées | `dotnet ef database update` |
 | LocalDB introuvable | LocalDB non installé | Installer SQL Server Express LocalDB |
 | Erreur de certificat HTTPS | Certificat de développement absent | `dotnet dev-certs https --trust` |
-| Ancienne base / schéma obsolète | Migration non appliquée | `dotnet ef database update` |
-| Images manquantes | Fichier SVG absent | Le fallback `placeholder-tech.svg` s'applique automatiquement |
+| Erreur de configuration Cloudflare au démarrage | Options incomplètes avec `Enabled=true` | Renseigner `.env` ou désactiver l'IA |
+| Build bloqué « fichier verrouillé » | L'application tourne déjà | Arrêter l'instance (`TechZone.exe`) |
+| Images manquantes | Fichier absent | Le fallback `placeholder-tech.svg` s'applique |
+
+---
+
+## Configuration
+
+### `appsettings.json` (extrait)
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=TechZoneDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
+  },
+  "CloudflareAi": {
+    "Enabled": false,
+    "BaseUrl": "https://api.cloudflare.com/client/v4",
+    "TimeoutSeconds": 10
+  },
+  "TechZoneMagic": {
+    "MaxCandidates": 30,
+    "MaxRecommendations": 3,
+    "MaxBudgetOverrunPercent": 15,
+    "MaxNeedLength": 500,
+    "MaxDescriptionLength": 300,
+    "MaxJustificationLength": 400,
+    "Temperature": 0.2,
+    "MaxTokens": 700
+  }
+}
+```
+
+### Variables d'environnement / `.env`
+
+```env
+CLOUDFLARE_AI_ENABLED=true
+CLOUDFLARE_ACCOUNT_ID=your_cloudflare_account_id
+CLOUDFLARE_API_TOKEN=your_cloudflare_api_token
+CLOUDFLARE_AI_MODEL=your_cloudflare_ai_model_id
+CLOUDFLARE_AI_BASE_URL=https://api.cloudflare.com/client/v4
+```
+
+Le fichier `.env` est chargé au démarrage (sans écraser les variables déjà définies), puis mappé vers la configuration `CloudflareAi:*`. Il est **gitignoré** ; seul `.env.example` est versionné. Voir [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md) pour la procédure complète.
+
+### Options TechZoneMagic
+
+| Option | Défaut | Effet |
+|---|---|---|
+| `MaxCandidates` | 30 | Nombre max de produits envoyés à l'IA |
+| `MaxRecommendations` | 3 | Nombre max de produits recommandés |
+| `MaxBudgetOverrunPercent` | 15 | Dépassement de budget autorisé (%) |
+| `MaxNeedLength` | 500 | Longueur max du besoin |
+| `MaxDescriptionLength` | 300 | Troncature des descriptions |
+| `MaxJustificationLength` | 400 | Troncature des justifications |
+| `Temperature` | 0.2 | Créativité du modèle |
+| `MaxTokens` | 700 | Limite de génération |
 
 ---
 
@@ -752,9 +892,14 @@ Pour utiliser une autre instance SQL Server :
 
 | Migration | Objet |
 |---|---|
-| `20261118100055_InitialCreate` | Création du schéma initial |
-| `20261118101101_AddFirstAndLastNameToUser` | Ajout de `FirstName` et `LastName` |
-| `20261118104353_AddOrderPaymentFields` | Ajout des champs de paiement |
+| `20261118100055_InitialCreate` | Schéma initial |
+| `20261118101101_AddFirstAndLastNameToUser` | `FirstName` / `LastName` |
+| `20261118104353_AddOrderPaymentFields` | Champs de paiement |
+| `20261121000707_AddProfilePictureToUser` | Photo de profil |
+| `20261124220356_AddCategoryImage` | Image de catégorie |
+| `20261125181704_AddHomeMedia` | Médias de l'accueil |
+| `20261204161612_AddHomeSpotlightConfig` | Produit hero / deal de l'accueil |
+| `20261205160038_AddAudienceTracking` | Visites + consentement cookies |
 
 Le snapshot courant est `Data/Migrations/ApplicationDbContextModelSnapshot.cs`.
 
@@ -779,137 +924,140 @@ dotnet ef database drop
 
 ### Stratégie de seed
 
-- Le seed est **idempotent** : il ne s'exécute que si `Products` est vide.
-- Les catégories sont créées ou réutilisées par nom.
-- Les visuels pointent vers des SVG locaux.
-- Les dates de création sont relatives à la date du seed (`DateTime.UtcNow`).
+- **Idempotent** : chaque étape vérifie l'existence avant insertion.
+- Le catalogue legacy (12 produits / 4 catégories) n'est inséré que si `Products` est vide.
+- `ProductCatalogSeeder` ajoute ensuite 3 catégories et 50 produits réels, sans doublon (comparaison par nom).
+- Les 5 clients et 32 commandes de démonstration ne sont créés que si `Orders` est vide.
+- Le rôle et le compte admin sont créés s'ils n'existent pas.
 
 ---
 
 ## Données de démonstration
 
-### Catégories
+### Catégories (7)
 
-| Catégorie | Description |
-|---|---|
-| Ordinateurs portables | Portables pour le travail, les études et les loisirs |
-| Smartphones | Téléphones mobiles et accessoires associés |
-| Accessoires | Périphériques et accessoires pour ordinateurs |
-| Écrans | Moniteurs et écrans haute définition |
+| Catégorie |
+|---|
+| Ordinateurs portables |
+| Smartphones |
+| Accessoires |
+| Écrans |
+| Claviers & souris |
+| Composants PC |
+| Réseau & périphériques |
 
-### Produits
+### Catalogue
 
-| Produit | Catégorie | Prix | Stock | Ventes |
-|---|---|---:|---:|---:|
-| UltraBook Pro 14 | Ordinateurs portables | 1 299,99 TND | 12 | 42 |
-| Notebook Air 13 | Ordinateurs portables | 949,00 TND | 18 | 35 |
-| Studio Laptop 16 | Ordinateurs portables | 1 599,00 TND | 7 | 18 |
-| Pulse X5 | Smartphones | 699,99 TND | 25 | 64 |
-| Pulse Mini | Smartphones | 449,00 TND | 30 | 27 |
-| Nova Ultra | Smartphones | 899,00 TND | 14 | 51 |
-| Clavier mécanique K80 | Accessoires | 89,90 TND | 40 | 73 |
-| Souris ergonomique M20 | Accessoires | 39,90 TND | 60 | 48 |
-| Casque Bluetooth H7 | Accessoires | 129,00 TND | 22 | 39 |
-| Chargeur USB-C 65 W | Accessoires | 34,90 TND | 80 | 85 |
-| Écran 27 pouces QHD | Écrans | 279,00 TND | 16 | 22 |
-| Écran 32 pouces 4K | Écrans | 449,00 TND | 10 | 30 |
+Environ **62 produits** au total (12 de démonstration legacy + 50 produits réels : portables, smartphones, écrans, accessoires, claviers/souris, composants PC, réseau). Les visuels sont des fichiers JPG/WEBP/SVG dans `wwwroot/images/products/`.
 
-Chaque produit possède un visuel SVG dans `wwwroot/images/products/`.
+### Comptes de démonstration
+
+| Rôle | E-mail | Mot de passe |
+|---|---|---|
+| Admin | `admin@techzone.fr` | `Admin1234` |
+| Client démo | `amine.bensalah@example.com` (et 4 autres) | `Client1234` |
+
+> ⚠️ Ces identifiants sont **codés en dur** (`Models/AdminDefaults.cs`) à des fins de démonstration. À déplacer en configuration / secrets avant tout déploiement réel.
 
 ---
 
 ## Front-end et interactions
 
-`wwwroot/js/site.js` est découpé en modules autonomes (IIFE), sans framework.
+`wwwroot/js/site.js` et `wwwroot/js/techzone-magic.js` sont découpés en modules autonomes (IIFE), sans framework.
 
-### Modules
+### Modules principaux
+- Fallback d'images vers `placeholder-tech.svg`.
+- Barre d'annonce (rotation, pause au survol/focus).
+- En-tête (ombre au scroll), menu mobile avec piège de focus et `Échap`.
+- Dropdowns `<details>`, accordéon FAQ accessible.
+- Filtres catalogue (double range de prix, auto-submit, tri).
+- Vue grille/liste mémorisée, favoris, comparateur (`<dialog>`).
+- Boutons afficher/masquer le mot de passe.
+- Ajout groupé au panier en AJAX.
+- Interactions TechZoneMagic (ajustements, résultats).
 
-| Module | Responsabilité |
-|---|---|
-| Fallback images | Remplace une image cassée par `placeholder-tech.svg` |
-| Barre d'annonce | Rotation automatique des messages, pause au survol/focus |
-| Header | Ombre à partir de 8 px de scroll |
-| Menu mobile | Ouverture/fermeture, focus trap, `Échap`, restauration du focus |
-| Dropdowns `<details>` | Fermeture au clic extérieur et via `Échap` |
-| FAQ | Accordéon accessible avec hauteur animée |
-| Filtres catalogue | Double range de prix, auto-submit, tri |
-| Vue grille/liste | Mémorisation dans `localStorage` |
-| Favoris | Mémorisation locale, `aria-pressed` |
-| Comparateur | Sélection max. 3 produits, `localStorage`, `<dialog>` natif |
-| Mots de passe | Boutons afficher/masquer |
+### Styles
+- `site.css` : design system de la boutique.
+- `admin.css` : design system du back-office.
+- `techzone-magic.css` : styles de l'assistant IA.
+- Polices **Inter** et **Sora** via Google Fonts ; logo maison.
+- Aucun framework CSS, aucun bundler : les fichiers sont servis par ASP.NET Core (`MapStaticAssets`).
 
-### Bibliothèques clientes
+---
 
-- **jQuery** : présent dans `wwwroot/lib/jquery/`.
-- **jQuery Validation + Unobtrusive** : utilisés uniquement pour la validation côté client via `_ValidationScriptsPartial.cshtml`.
-- **Aucun framework CSS** : Bootstrap a été retiré ; tout le style est custom.
-- **Aucun bundler** : les fichiers sont servis directement par ASP.NET Core (`MapStaticAssets`).
+## Tests
+
+Le projet `TechZone.Tests` (xUnit) contient **64 tests** couvrant :
+
+- **`TechZoneMagicService`** : sélection IA, total serveur, refus des produits inventés, fallback, dépassement de budget, ajustements (moins cher, nouveau budget, remplacement, catégorie, réduction).
+- **`NeedInterpreter`** : détection de catégorie et de budget.
+- **`ProductSelector`** : filtres, scoring, dépassement autorisé.
+- **`RecommendationAssembler`** : validation des réponses IA.
+- **`CloudflareAiClient`** : URL, en-têtes, corps, gestion des erreurs/timeouts.
+- **`MagicSessionContextStore`** : sérialisation et validation du contexte de session.
+- **`CartController`** : ajout groupé, prix courant.
+- **`CartViewModel`** : calculs de ligne et de total.
+
+```powershell
+# Lancer tous les tests
+dotnet test
+
+# Lancer uniquement le projet de tests
+dotnet test TechZone.Tests/TechZone.Tests.csproj
+```
+
+> État vérifié : **build Release OK, 64/64 tests réussis**.
 
 ---
 
 ## Conventions de développement
 
 ### C#
-
 - Namespaces alignés sur les dossiers (`TechZone.Controllers`, `TechZone.Services`, etc.).
-- Nullable activé (`<Nullable>enable</Nullable>`).
-- Implicit usings activés.
-- Champs privés préfixés par `_`.
-- Services injectés par constructeur.
-- `async/await` avec suffixes `Async`.
+- Nullable et implicit usings activés.
+- Champs privés préfixés par `_`, services injectés par constructeur.
+- `async/await` avec suffixes `Async`, `CancellationToken` dans les services IA.
 - Résultats métier typés plutôt que `bool` / exceptions pour les cas attendus.
-- Entités jamais exposées directement aux vues.
 
 ### Razor
-
-- `_ViewImports.cshtml` importe `TechZone`, `TechZone.Models`, `TechZone.ViewModels` et les Tag Helpers.
-- Layout global `_Layout.cshtml`.
-- Partials réutilisables : `_ProductCard`, `_ProductArtwork`.
-- ViewComponent `CategoryNav` pour la navigation par catégories.
-- Sections `Scripts` optionnelles.
-- Tag Helpers `asp-controller`, `asp-action`, `asp-route-*`, `asp-for`.
+- `_ViewImports.cshtml` importe les namespaces et Tag Helpers.
+- Layouts global et admin séparés.
+- Partials réutilisables (`_ProductCard`, `_ProductArtwork`, `_CookieConsent`).
+- ViewComponents `CategoryNav`, `CartBadge`, `UserAvatar`.
 
 ### CSS / JS
-
-- CSS custom properties pour tous les tokens.
-- Pas de `!important` sauf nécessité.
-- JS vanilla, hooks `data-*`, aucun style piloté par JavaScript.
-- Code défensif face aux APIs navigateur indisponibles.
+- CSS custom properties, pas de `!important` sauf nécessité.
+- JS vanilla, hooks `data-*`, code défensif.
 - Respect de `prefers-reduced-motion`.
-
-### Git
-
-- Branche principale : `main`.
-- Historique existant : commits fonctionnels en anglais (`feat: ...`, `Home new design`, `Good style`).
-- Pour contribuer : créer une branche, commiter de façon atomique, ouvrir une Pull Request.
 
 ---
 
 ## Limites connues et feuille de route
 
 ### Limites actuelles
-
-- **Aucun projet de tests automatisés** (unitaires, intégration ou E2E) dans le dépôt.
 - Paiement **simulé** : seul le paiement à la livraison est disponible.
-- Pas d'espace administrateur (CRUD produits/catégories/commandes).
-- Pas de vérification d'e-mail, de réinitialisation de mot de passe ni de double authentification.
-- Favoris et comparateur stockés uniquement côté navigateur.
-- Pages `Checkout`, `Confirmation`, `Details`, `Privacy` et `Error` encore en styles inline legacy.
-- Visuels produits sous forme d'illustrations SVG, pas de photos réelles.
-- LocalDB est orienté Windows ; déploiement Linux/macOS à adapter.
+- **Identifiants admin codés en dur** et seed de démo exécuté à chaque démarrage (non limité au développement).
+- Pas de vérification d'e-mail, de réinitialisation de mot de passe ni de 2FA.
+- Pas de rate limiting / CAPTCHA sur login et inscription.
+- Uploads validés par extension + `Content-Type` déclaratif (SVG autorisé → risque XSS stocké).
+- Pas d'en-têtes de sécurité (CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
+- Pas de `RowVersion`/verrou optimiste sur `Product` (risque de survente sous forte concurrence).
+- L'annulation d'une commande par l'admin ne restitue pas le stock.
+- Favoris et comparateur uniquement côté navigateur.
+- Visuels produits hétérogènes (mix SVG/JPG/WEBP), pas de galerie multi-images.
+- LocalDB orienté Windows.
 
 ### Pistes d'amélioration
-
-- [ ] Ajouter des tests xUnit + intégration `WebApplicationFactory`.
-- [ ] Intégrer un vrai fournisseur de paiement (Stripe, PayPal).
-- [ ] Créer un back-office administrateur avec rôles Identity.
-- [ ] Implémenter la vérification e-mail et la réinitialisation du mot de passe.
-- [ ] Passer les favoris et le comparateur côté serveur.
-- [ ] Migrer les pages legacy vers le design system.
-- [ ] Ajouter la gestion de plusieurs images par produit.
-- [ ] Ajouter un Docker Compose avec SQL Server pour un démarrage reproductible.
-- [ ] Mettre en place une CI GitHub Actions (build + tests).
-- [ ] Ajouter un journal d'audit des commandes et des changements de statut.
+- [ ] Déplacer les secrets admin en configuration / user-secrets et gater le seed sur `IsDevelopment()`.
+- [ ] Restituer le stock lors d'une annulation de commande (transaction).
+- [ ] Ajouter `RowVersion` + update conditionnel (`WHERE Stock >= qty`) ou stratégie de retry.
+- [ ] Extraire un `IFileStorageService` (valider magic-bytes, interdire/neutraliser le SVG).
+- [ ] Ajouter vérification e-mail, mot de passe oublié, 2FA.
+- [ ] Intégrer un vrai fournisseur de paiement (Stripe / PayPal sandbox).
+- [ ] Ajouter des en-têtes de sécurité et un rate limiting.
+- [ ] Ajouter tests d'intégration `WebApplicationFactory` et CI GitHub Actions.
+- [ ] Docker Compose avec SQL Server pour un démarrage reproductible.
+- [ ] Avis produits, codes promo, frais de livraison, SEO (slugs, sitemap, JSON-LD).
 
 ---
 

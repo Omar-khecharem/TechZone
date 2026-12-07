@@ -1,10 +1,15 @@
-# Audit TechZone — ASP.NET Core MVC
+# Audit technique — TechZone (ASP.NET Core MVC)
 
-- **Projet** : TechZone (boutique e-commerce high-tech)
-- **Commit audité** : `506d443` (branche `main`)
-- **Date** : 27/11/2026
-- **Stack** : .NET 10, ASP.NET Core MVC, EF Core 10, SQL Server/LocalDB, Identity, Razor, JS vanilla
-- **Build** : `dotnet build` OK, 0 avertissement, 0 erreur
+- **Projet** : TechZone — boutique e-commerce high-tech + assistant IA + back-office
+- **Branche** : `main`
+- **Commit audité** : `42b717a` — *feat: add newsletter, cookie consent and visitor tracking* (2026-12-05)
+- **Date de l'audit** : 07/12/2026
+- **Stack** : .NET 10 (`10.0.401`), ASP.NET Core MVC, EF Core `10.0.15`, SQL Server/LocalDB, Identity, Razor, JS vanilla, Cloudflare Workers AI
+- **Build** : `dotnet build` **OK** (config Release — la config Debug était verrouillée par une instance en cours d'exécution)
+- **Tests** : `dotnet test` → **64/64 réussis**, 0 échec, ~1 s
+- **Portée** : analyse statique du code source + exécution de la suite de tests
+
+> Ce document remplace l'audit précédent (commit `506d443`), qui ne reflétait plus l'état réel du dépôt (admin, IA, tests, newsletter, suivi visiteurs).
 
 ---
 
@@ -12,229 +17,484 @@
 
 | Axe | Note | Commentaire |
 |---|---|---|
-| Architecture | 7/10 | MVC en couches propre, **pas** une Clean Architecture stricte (mono-projet). Très correct pour un projet pédagogique. |
-| Qualité du code | 7/10 | Lisible, services + interfaces, `AsNoTracking`, bons ViewModels. Duplication réelle (upload, pagination, claim user). |
-| Sécurité | 5/10 | Anti-forgery et Identity bien utilisés, mais **identifiants admin codés en dur**, seed de démo en prod, uploads trop permissifs. |
-| Fonctionnel | 6/10 | Parcours achat complet (catalogue → panier → checkout → historique) + admin. Manque le socle e-commerce réel (paiement, e-mail, avis, promos...). |
-| Tests / CI | 0/10 | **Aucun test**, aucune CI, aucun Docker. |
-| Documentation | 8/10 | README très complet mais **partiellement obsolète** (il dit qu'il n'y a pas d'admin alors que l'Area Admin existe). |
+| Architecture | 7,5/10 | MVC en couches propre + Area Admin. **Pas** une Clean Architecture stricte (mono-projet), mais cohérent et lisible. |
+| Qualité du code | 7,5/10 | Services + interfaces, `AsNoTracking`, ViewModels dédiés, fallback IA robuste. Duplication persistante (upload, pagination, récupération du `userId`, mapping). |
+| Sécurité | 5,5/10 | Anti-forgery, Identity, validation IA stricte, secrets Cloudflare via `.env`. Mais **identifiants admin codés en dur**, seed de démo en prod, uploads SVG permissifs, pas de rate limiting ni d'en-têtes de sécurité. |
+| Fonctionnel | 8/10 | Parcours d'achat complet + back-office riche + assistant IA original + newsletter + consentement + analytics visites. Manque paiement réel, e-mails transactionnels, avis, promos. |
+| Tests / CI | 6/10 | **64 tests unitaires** solides sur le cœur métier et l'IA. Pas encore de tests d'intégration (`WebApplicationFactory`) ni de CI. |
+| Documentation | 8,5/10 | README réécrit et à jour, `docs/CLOUDFLARE.md` complet, audit détaillé. |
 
-**Conclusion** : base solide et démontrable en soutenance. Les priorités avant la soutenance sont : sécurité (secrets/seed), quelques bugs métier (annulation de commande, concurrence stock), et 1 à 2 fonctionnalités "wow" bien choisies.
+**Conclusion** : base solide, démontrable en soutenance, avec une vraie fonctionnalité différenciante (TechZoneMagic) et un back-office sérieux. Les priorités restantes sont la **sécurité** (secrets/seed/uploads), quelques **bugs métier** (restitution du stock à l'annulation, concurrence stock), et la **CI**.
 
 ---
 
-## 2. Structure & architecture
+## 2. Vue d'ensemble du produit
+
+TechZone couvre :
+
+1. **Boutique** : accueil éditorialisé (vidéo hero, deals, catégories, produits), catalogue avec recherche/filtres/tri/pagination, fiche produit, comparateur et favoris côté client.
+2. **Compte** : inscription/connexion Identity, profil + photo, historique de commandes.
+3. **Panier & commandes** : panier persistant, ajout groupé, checkout transactionnel, confirmation, historique.
+4. **TechZoneMagic** : recommandation de produits par IA encadrée serveur, avec ajustements conversationnels et fallback déterministe.
+5. **Back-office Admin** : dashboard analytique, CRUD produits/catégories, commandes, clients, médias d'accueil, abonnés, visiteurs.
+6. **Acquisition & conformité** : newsletter, bandeau de consentement cookies, suivi de visites anonymisé.
+
+---
+
+## 3. Architecture & couches
+
+L'application est un **monolithe MVC en couches (N-tier)** avec une Area Admin.
+
+```text
+Navigateur
+   │
+   ▼
+Présentation : Razor Views • ViewModels • ViewComponents • Areas/Admin • wwwroot
+   │
+   ▼
+Contrôleurs : Home • Product • Account • Cart • Order • TechZoneMagic • Newsletter • Consent • Admin/*
+   │  (interfaces)
+   ▼
+Services : Product • Cart • Order • Account • Admin • HomeMedia • Newsletter • Visitor
+           TechZoneMagic • NeedInterpreter • ProductSelector • RecommendationAssembler • CloudflareAiClient
+   │  (EF Core)
+   ▼
+Données : ApplicationDbContext • Migrations • DbSeeder • ProductCatalogSeeder
+   │
+   ▼
+SQL Server / LocalDB (TechZoneDb)
+```
 
 ### Ce qui est bien
-- Séparation claire : `Controllers` → `Interfaces` → `Services` → `Data` (`ApplicationDbContext`).
-- Injection de dépendances systématique dans `Program.cs:31-36`.
-- ViewModels dédiés, entités jamais exposées directement aux vues.
-- `AsNoTracking` sur les lectures, contraintes Fluent API et check constraints dans `ApplicationDbContext.cs:28-127`.
-- Transactions sérialisables pour la commande (`OrderService.cs:20-21`).
-- Admin isolé dans une Area avec `[Authorize(Roles = "Admin")]`.
+- Séparation claire `Controllers → Interfaces → Services → Data`.
+- Injection de dépendances systématique (`Program.cs:79-91`).
+- ViewModels dédiés ; entités jamais exposées directement.
+- `AsNoTracking` sur les lectures ; contraintes Fluent API et `CHECK` (`Data/ApplicationDbContext.cs`).
+- Transaction sérialisable pour la commande (`Services/OrderService.cs:20-21`).
+- Area Admin isolée par `[Authorize(Roles = "Admin")]`.
+- **Chaîne IA défensive** : interprétation du besoin → sélection de candidats → validation stricte de la réponse IA → recalcul serveur → fallback.
+- Options validées au démarrage (`CloudflareAiOptionsValidator`, `ValidateOnStart`).
 
 ### Est-ce une Clean Architecture ?
-**Non, c'est du MVC en couches (N-tier).** Une Clean Architecture stricte aurait des projets séparés :
+**Non — c'est du MVC en couches.** Une Clean Architecture stricte aurait des projets séparés :
 
 | Aujourd'hui (mono-projet) | Cible Clean Architecture |
 |---|---|
-| `Models/` | `Domain/` (entités + règles) |
+| `Models/` | `Domain/` |
 | `Services/` + `Interfaces/` | `Application/` (use cases, DTO) |
-| `Data/` | `Infrastructure/` (EF, Identity, fichiers) |
-| `Controllers/` + `Views/` + `ViewModels/` | `Web/` (présentation) |
+| `Data/` + uploads | `Infrastructure/` |
+| `Controllers/` + `Views/` + `ViewModels/` + `Areas/` | `Web/` |
 
-**Conseil** : ne pas sur-ingénierer pour la soutenance. Dire honnêtement « architecture MVC en couches » est plus crédible que de prétendre à une Clean Architecture. Si tu veux marquer des points, extrais au minimum `Domain` et `Infrastructure` en bibliothèques de classes.
+**Conseil** : assumer « MVC en couches » est plus crédible qu'une fausse Clean Architecture. Pour marquer des points, extraire au minimum `Domain` et `Infrastructure` en bibliothèques de classes.
 
 ### Ambiguïtés / violations de couches
-1. **La couche Services dépend des ViewModels** (présentation) : `AdminService` retourne `AdminDashboardViewModel`, `AdminProductListViewModel`... et `HomeMediaService` utilise `AdminOperationResult`. La logique métier ne devrait pas connaître l'UI. Correctif simple : déplacer les DTO de service dans `Models/` ou `Application/Dtos/`.
-2. **`AdminOperationResult` est dans `ViewModels/Admin/`** alors que c'est un résultat métier → à déplacer.
-3. **Upload de fichiers dans les contrôleurs** (`ProductsController`, `CategoriesController`, `HomeMediaController`) : c'est de l'infrastructure, à extraire dans un `IFileStorageService`.
-4. **Pas de repositories** : acceptable avec EF Core (DbContext = Unit of Work), ne pas ajouter des repositories juste pour "faire propre".
+1. **La couche Services dépend des ViewModels** : `AdminService` retourne `AdminDashboardViewModel`, `AdminProductListViewModel`, etc. `HomeMediaService` et `VisitorService` utilisent `AdminOperationResult` / `AdminVisitorStats`. → Déplacer ces DTO dans `Models/` ou `Application/Dtos/`.
+2. **`AdminOperationResult` vit dans `ViewModels/Admin/`** alors que c'est un résultat métier → à déplacer.
+3. **Upload de fichiers dans les contrôleurs** (`ProductsController`, `CategoriesController`, `HomeMediaController`, `AccountController`) → extraire un `IFileStorageService`.
+4. **Pas de repositories** : acceptable avec EF Core (DbContext = Unit of Work). Ne pas en ajouter « pour faire propre ».
 
 ---
 
-## 3. Duplication & code smells
+## 4. Hiérarchie complète du projet
 
-| Problème | Où | Correctif |
+```text
+TechZone-AspDotNes/
+│
+├── Areas/
+│   └── Admin/                                  [Back-office, rôle Admin]
+│       ├── Controllers/
+│       │   ├── CategoriesController.cs          CRUD catégories + upload image
+│       │   ├── CustomersController.cs           Liste + fiche client
+│       │   ├── DashboardController.cs           Tableau de bord analytique
+│       │   ├── HomeMediaController.cs           Vidéo hero, poster, promo, deal
+│       │   ├── OrdersController.cs              Liste, détail, MAJ statuts
+│       │   ├── ProductsController.cs            CRUD produits + upload image
+│       │   ├── SubscribersController.cs         Liste/suppression abonnés
+│       │   └── VisitorsController.cs            Stats + journal des visites
+│       └── Views/
+│           ├── _ViewImports.cshtml
+│           ├── _ViewStart.cshtml
+│           ├── Categories/{_Form,Create,Edit,Index}.cshtml
+│           ├── Customers/{Details,Index}.cshtml
+│           ├── Dashboard/Index.cshtml
+│           ├── HomeMedia/Index.cshtml
+│           ├── Orders/{Details,Index}.cshtml
+│           ├── Products/{_Form,Create,Edit,Index}.cshtml
+│           ├── Shared/_AdminLayout.cshtml
+│           ├── Subscribers/Index.cshtml
+│           └── Visitors/Index.cshtml
+│
+├── Controllers/                                [HTTP public / client]
+│   ├── AccountController.cs                    Register, Login, Logout, Profile, AccessDenied
+│   ├── CartController.cs                       Index, Add, AddSelection, UpdateQuantity, Remove
+│   ├── ConsentController.cs                    Save (consentement cookies)
+│   ├── HomeController.cs                       Index, Privacy, Cookies, Error
+│   ├── NewsletterController.cs                 Subscribe (AJAX ou formulaire)
+│   ├── OrderController.cs                      Checkout, History, Confirmation, Details
+│   ├── ProductController.cs                    Index (catalogue), Details
+│   └── TechZoneMagicController.cs              Index (GET/POST), Adjust
+│
+├── Data/
+│   ├── ApplicationDbContext.cs                 DbContext + Fluent API + CHECK
+│   ├── DbSeeder.cs                             Admin, images catégories, catalogue legacy, commandes démo
+│   ├── ProductCatalogSeeder.cs                 Catégories + 50 produits réels
+│   └── Migrations/
+│       ├── 20261118100055_InitialCreate
+│       ├── 20261118101101_AddFirstAndLastNameToUser
+│       ├── 20261118104353_AddOrderPaymentFields
+│       ├── 20261121000707_AddProfilePictureToUser
+│       ├── 20261124220356_AddCategoryImage
+│       ├── 20261125181704_AddHomeMedia
+│       ├── 20261204161612_AddHomeSpotlightConfig
+│       ├── 20261205160038_AddAudienceTracking
+│       └── ApplicationDbContextModelSnapshot.cs
+│
+├── Interfaces/                                 [16 contrats]
+│   ├── IAccountService.cs
+│   ├── IAdminService.cs
+│   ├── ICartService.cs
+│   ├── ICloudflareAiClient.cs
+│   ├── IHomeMediaService.cs
+│   ├── IMagicSessionContextStore.cs
+│   ├── INeedInterpreter.cs
+│   ├── INewsletterService.cs
+│   ├── IOrderService.cs
+│   ├── IProductSelector.cs
+│   ├── IProductService.cs
+│   ├── IRecommendationAssembler.cs
+│   ├── ITechZoneMagicService.cs
+│   └── IVisitorService.cs
+│
+├── Middleware/
+│   └── VisitorTrackingMiddleware.cs            Suivi visites HTML GET + cookie tz_vid
+│
+├── Models/
+│   ├── Recommendations/
+│   │   ├── AiContracts.cs                      CloudflareAiRequest/Result, AiSelectionResponse, codes d'erreur
+│   │   └── MagicModels.cs                      MagicRequest, NeedProfile, ProductCandidate, RecommendationResult,
+│   │                                           MagicAdjustment*, MagicSessionContext
+│   ├── ApplicationUser.cs                      IdentityUser + FirstName/LastName/ProfilePictureUrl/Cart/Orders
+│   ├── Category.cs                             Id, Name (unique), Description, ImageUrl
+│   ├── Product.cs                              Name, Description, Price, Stock, ImageUrl, SalesCount, CreatedAt
+│   ├── Cart.cs / CartItem.cs                   Panier 1–1 + lignes uniques (CartId, ProductId)
+│   ├── Order.cs / OrderItem.cs                 Commande + snapshot des lignes
+│   ├── HomeMedia.cs                            Hero vidéo/poster, promo, produit hero/deal, deal métadonnées
+│   ├── NewsletterSubscriber.cs                 E-mail unique, source, IP, UA, IsActive
+│   ├── SiteVisit.cs                            Visite (visiteur, page, appareil, navigateur, pays…)
+│   ├── CookieConsentRecord.cs                  Consentement par VisitorId (unique)
+│   ├── PagedResult.cs / OrderHistoryPage.cs    Pagination
+│   ├── PlaceOrderRequest.cs / OrderPlacementResult.cs
+│   ├── CartBatchAddResult.cs
+│   ├── AdminDefaults.cs                        Constantes admin (⚠️ identifiants en clair)
+│   └── *.cs                                    Enums (OrderStatus, PaymentMethod, PaymentStatus, AddToCartStatus…)
+│
+├── Options/
+│   ├── CloudflareAiOptions.cs                  Enabled, AccountId, ApiToken, Model, BaseUrl, Timeout
+│   ├── CloudflareAiOptionsValidator.cs         Validation au démarrage
+│   └── TechZoneMagicOptions.cs                 Candidats, recommandations, dépassement, longueurs, temperature
+│
+├── Services/
+│   ├── AccountService.cs                       Register, GetById, UpdateProfile
+│   ├── AdminService.cs                         Dashboard, produits, catégories, commandes, clients
+│   ├── CartService.cs                          GetCart, Add, UpdateQuantity, RemoveItem
+│   ├── CloudflareAiClient.cs                   Client HTTP Workers AI (URL, Bearer, timeout, erreurs)
+│   ├── FrenchIdentityErrorDescriber.cs         Messages Identity FR
+│   ├── HomeMediaService.cs                     Get/Update médias accueil
+│   ├── MagicSessionContextStore.cs             Contexte TechZoneMagic en session (validation + owner)
+│   ├── NeedInterpreter.cs                      Normalisation, catégorie (synonymes), budget (regex)
+│   ├── NewsletterService.cs                    Subscribe, GetSubscribers, Delete
+│   ├── OrderService.cs                         PlaceOrder (transaction sérialisable), GetOrders, GetOrder
+│   ├── ProductSelector.cs                      Filtre + scoring des candidats
+│   ├── ProductService.cs                       GetProducts, GetCategories, counts, price range, GetById
+│   ├── RecommendationAssembler.cs              Prompt JSON strict + validation de la sélection IA
+│   ├── TechZoneMagicService.cs                 Orchestration IA, ajustements, recalcul total, fallback
+│   ├── TextNormalizer.cs                       Normalisation/anti-injection/troncature
+│   └── VisitorService.cs                       TrackVisit, SaveConsent, GetVisitors, GetStats
+│
+├── TechZone.Tests/                             [xUnit — 64 tests]
+│   ├── Controllers/CartControllerTests.cs
+│   ├── Services/CloudflareAiClientTests.cs
+│   ├── Services/MagicSessionContextStoreTests.cs
+│   ├── Services/NeedInterpreterTests.cs
+│   ├── Services/ProductSelectorTests.cs
+│   ├── Services/RecommendationAssemblerTests.cs
+│   ├── Services/TechZoneMagicServiceTests.cs
+│   ├── Support/{FakeCartService, FakeCloudflareAiClient, FakeProductService,
+│   │            MagicStages, RecordingHttpMessageHandler, RecordingLogger}.cs
+│   ├── ViewModels/CartViewModelTests.cs
+│   └── TechZone.Tests.csproj
+│
+├── ViewComponents/
+│   ├── CartBadgeViewComponent.cs               Compteur panier dans l'en-tête
+│   ├── CategoryNavViewComponent.cs             Navigation catégories (cache requête)
+│   └── UserAvatarViewComponent.cs              Avatar utilisateur
+│
+├── ViewModels/
+│   ├── Admin/                                  AdminDashboard, produits, catégories, commandes,
+│   │                                           clients, médias, audience, AdminOperationResult
+│   ├── CartViewModel.cs / CartItemViewModel.cs
+│   ├── CatalogViewModel.cs / CategoryFilterViewModel.cs
+│   ├── CheckoutViewModel.cs
+│   ├── HomeViewModel.cs
+│   ├── LoginViewModel.cs / RegisterViewModel.cs / ProfileViewModel.cs
+│   ├── Order*ViewModel.cs / OrderLabels.cs
+│   ├── ProductCardViewModel.cs / ProductDetailsViewModel.cs
+│   └── TechZoneMagicViewModel.cs               Vues de résultat et d'ajustement
+│
+├── Views/
+│   ├── _ViewImports.cshtml / _ViewStart.cshtml
+│   ├── Account/{AccessDenied,Login,Profile,Register}.cshtml
+│   ├── Cart/Index.cshtml
+│   ├── Home/{Cookies,Index,Privacy}.cshtml
+│   ├── Order/{Checkout,Confirmation,Details,History}.cshtml
+│   ├── Product/{Index,Details,_ProductCard}.cshtml
+│   ├── TechZoneMagic/Index.cshtml
+│   └── Shared/
+│       ├── _Layout.cshtml / _Layout.cshtml.css
+│       ├── _CookieConsent.cshtml
+│       ├── _ProductArtwork.cshtml
+│       ├── _ValidationScriptsPartial.cshtml
+│       ├── Error.cshtml
+│       └── Components/{CartBadge,CategoryNav,UserAvatar}/Default.cshtml
+│
+├── wwwroot/
+│   ├── css/{site.css, admin.css, techzone-magic.css}
+│   ├── js/{site.js, techzone-magic.js}
+│   ├── images/{categories, hero, logo, products, placeholder-tech.svg}
+│   ├── uploads/{avatars, categories, products, home}   (gitignoré)
+│   ├── lib/                                            (jQuery, validation, unobtrusive)
+│   └── favicon.ico
+│
+├── docs/
+│   └── CLOUDFLARE.md                           Guide Workers AI
+│
+├── Properties/launchSettings.json              Profils http (5075) / https (7111)
+├── .env                                        Secrets locaux (gitignoré)
+├── .env.example                                Modèle de variables
+├── .gitignore
+├── appsettings.json / appsettings.Development.json
+├── Program.cs                                  DI, Identity, pipeline, session, seed
+├── TechZone.csproj
+├── TechZone-AspDotNes.sln                      App + Tests
+├── README.md
+├── AUDIT.md                                    Ce document
+└── Projet ASP.NET CORE FIGL2.pdf
+```
+
+---
+
+## 5. Inventaire des modules
+
+### Contrôleurs (8 publics + 8 admin)
+| Contrôleur | Accès | Rôle |
 |---|---|---|
-| Pipeline upload dupliqué 3× (validation + save + delete) | `ProductsController.cs:210-283`, `CategoriesController.cs:185-258`, `HomeMediaController.cs:145-255` | Un seul `FileStorageService` (valider, sauver, supprimer, magic-bytes). |
-| Pagination dupliquée 5× | `ProductService.cs:72-81`, `OrderService.cs:120-128`, `AdminService.cs:321-336`, `:584-599`, `:728-742` | Helper générique `PagedResult<T>.Create(query, page, pageSize)` + `IQueryable` extension. |
-| Récupération du `userId` dupliquée 5× | `AccountController.cs:255`, `CartController.cs:95-99`, `OrderController.cs:188-192`, `UserAvatarViewComponent.cs:19`, `CartBadgeViewComponent.cs:18` | `ICurrentUserService` ou méthode d'extension `User.GetUserId()`. |
-| Mapping `Product` → `ProductCardViewModel` dupliqué | `HomeController.cs:47-60` et `ProductController.cs:157-170` | Factory `ProductCardViewModel.FromProduct()`. |
-| `GetCategoriesAsync()` dupliqué | `ProductService.cs:92-98` et `AdminService.cs:365-371` | Une seule source. |
-| Clés TempData en chaînes magiques | `"SuccessMessage"`, `"ErrorMessage"`, `"AdminSuccess"`, `"AdminError"` partout | Constantes `TempDataKeys`. |
-| Exceptions avalées silencieusement | `catch (IOException) {}` (upload) | Logger au minimum. |
-| Nombres magiques | seuil stock ≤ 5 (`AdminService.cs:221,279`), tailles de page | Constantes de configuration. |
-| `catch { rollback; throw; }` | `OrderService.cs:104-108` | OK, mais le contrôleur ne gère pas l'exception → 500 brut. Ajouter un message utilisateur. |
+| `Home` | Public | Accueil, Privacy, Cookies, Error |
+| `Product` | Public | Catalogue, fiche |
+| `Account` | Mixte | Register/Login (anon), Profile (auth), AccessDenied |
+| `Cart` | Authentifié | Panier, ajout, ajout groupé, MAJ, suppression |
+| `Order` | Authentifié | Checkout, historique, détail, confirmation |
+| `TechZoneMagic` | Public | Recommandation IA + ajustements |
+| `Newsletter` | Public | Inscription |
+| `Consent` | Public | Consentement cookies |
+| `Admin/*` | Rôle Admin | Dashboard, produits, catégories, commandes, clients, médias, abonnés, visiteurs |
+
+### Services (16)
+`AccountService`, `ProductService`, `CartService`, `OrderService`, `AdminService`, `HomeMediaService`, `NewsletterService`, `VisitorService`, `TechZoneMagicService`, `NeedInterpreter`, `ProductSelector`, `RecommendationAssembler`, `CloudflareAiClient`, `MagicSessionContextStore`, `FrenchIdentityErrorDescriber`, `TextNormalizer` (statique).
+
+### Pipeline applicatif (`Program.cs`)
+1. Chargement `.env` (DotNetEnv) puis mapping `CLOUDFLARE_*` → config.
+2. Options Cloudflare (validation au démarrage) + HttpClient typé.
+3. MVC, `HttpContextAccessor`, cache distribué, **session** (30 min, cookie `HttpOnly`/`Lax`).
+4. Limite d'upload 64 Mo (FormOptions + Kestrel).
+5. `DbContext` SQL Server + Identity (règles mot de passe, describer FR).
+6. Enregistrement de tous les services.
+7. Seed (`DbSeeder.SeedAsync`) **à chaque démarrage**.
+8. Exception handler + HSTS hors dev, HTTPS redirect.
+9. Fichiers statiques + `/uploads`, routing, session, auth, **VisitorTrackingMiddleware**, `MapStaticAssets`.
+10. Routes : Area `{area:exists}/{controller=Dashboard}/{action=Index}/{id?}` puis default.
 
 ---
 
-## 4. Bugs et risques métier concrets
+## 6. Modèle de données & migrations
+
+- **Entités** : `ApplicationUser`, `Category`, `Product`, `Cart`, `CartItem`, `Order`, `OrderItem`, `HomeMedia`, `NewsletterSubscriber`, `SiteVisit`, `CookieConsentRecord`.
+- **Index uniques** : `Category.Name`, `Cart.UserId`, `(CartItem.CartId, ProductId)`, `Order.OrderNumber`, `NewsletterSubscriber.Email`, `CookieConsentRecord.VisitorId`.
+- **CHECK** : prix/stock/ventes ≥ 0, quantités > 0, montants ≥ 0.
+- **Suppressions** : Restrict (produit↔catégorie, produit↔panier/commande, commande↔utilisateur), Cascade (panier→lignes, commande→lignes).
+- **Enums** stockés en chaînes.
+- **8 migrations** présentes ; le schéma est cohérent avec le modèle.
+
+---
+
+## 7. Sécurité
+
+### Points positifs
+- Anti-forgery sur tous les `POST`.
+- `returnUrl` validé via `Url.IsLocalUrl` (pas d'open redirect).
+- Requêtes EF paramétrées (pas d'injection SQL).
+- HTTPS + HSTS hors dev.
+- Secrets Cloudflare via `.env` gitignoré + variables d'environnement ; token jamais journalisé ni exposé.
+- Prompt IA traité en « données non fiables » + validation stricte + total recalculé serveur.
+- Contrôle `UserId` systématique sur panier/commandes.
+- Session cookie `HttpOnly`, `SameSite=Lax`, `Secure` selon la requête.
+
+### Risques identifiés
+
+| Sévérité | Problème | Détail |
+|---|---|---|
+| **P0** | Identifiants admin codés en dur | `Models/AdminDefaults.cs:5-7` (`admin@techzone.fr` / `Admin1234`). À déplacer en configuration / user-secrets / variables d'env. |
+| **P0** | Seed de démo exécuté à chaque démarrage, même en production | `Program.cs:104-110` + `DbSeeder.cs` (crée admin, catalogue, 5 clients, 32 commandes). Gater sur `app.Environment.IsDevelopment()`. |
+| **P1** | Uploads trop permissifs | Extension + `Content-Type` déclaratif ; **SVG autorisé** (`ProductsController.cs:16-21`, `CategoriesController.cs:15-20`, `HomeMediaController.cs:23-28`) → **XSS stocké** possible. Vérifier les magic-bytes, interdire/neutraliser le SVG, stocker hors `wwwroot`. |
+| **P1** | Pas de rate limiting ni CAPTCHA | Login/inscription/newsletter exposés au brute force et au spam. |
+| **P1** | Pas de vérification e-mail / mot de passe oublié / 2FA | Comptes créés sans confirmation. |
+| **P2** | En-têtes de sécurité absents | Pas de CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`. Google Fonts externe à autoriser en CSP. |
+| **P2** | Data Protection non persistée | Sessions invalidées au redémarrage / en multi-instance. |
+| **P2** | Énumération de comptes | Messages Identity à l'inscription/connexion. |
+| **P2** | Pas de journal d'audit admin | Aucune trace des actions sensibles (MAJ commande, suppressions). |
+
+---
+
+## 8. Bugs et risques métier
 
 | Sévérité | Problème | Détail / fichier |
 |---|---|---|
-| **P0** | Identifiants admin codés en dur | `AdminDefaults.cs:5-7` : `admin@techzone.fr` / `Admin1234`. À déplacer en configuration / variables d'environnement / user-secrets. |
-| **P0** | Seed de démo exécuté à chaque démarrage, même en production | `Program.cs:40-46` + `DbSeeder.cs:305` crée 32 commandes et 5 clients de démo. Garder uniquement en `Development`. |
-| **P1** | Annulation de commande ne restitue pas le stock | `AdminService.UpdateOrderAsync` (`:678-706`) change juste le statut. Passer une commande en `Cancelled` devrait ré-incrémenter `Stock` et décrémenter `SalesCount`. |
-| **P1** | Risque de survente (concurrence) | Pas de `RowVersion`/`ConcurrencyToken` sur `Product` (`Product.cs`). Transaction `Serializable` sans stratégie de retry (`OrderService.cs:20-21`). Deux checkouts simultanés peuvent échouer ou se bloquer. |
-| **P1** | Race condition panier | `CartService.AddAsync` fait un read-modify-write sans transaction (`CartService.cs:47-78`). Deux ajouts simultanés peuvent se perdre. |
-| **P1** | Revenu total incohérent | `AdminService.cs:53` compte toutes les commandes non annulées, même impayées, alors que `PaymentStatus` existe. Décider : CA = payé ou commandé ? |
-| **P2** | `HomeMedia` peut avoir plusieurs lignes | `HomeMediaService.GetAsync()` prend la première sans contrainte d'unicité. Forcer une ligne unique (Id fixe) ou index. |
+| **P1** | L'annulation de commande ne restitue pas le stock | `AdminService.UpdateOrderAsync` (`AdminService.cs:678-706`) change seulement les statuts. Passer en `Cancelled` devrait ré-incrémenter `Stock` et décrémenter `SalesCount` dans une transaction. |
+| **P1** | Risque de survente (concurrence) | Pas de `RowVersion`/`ConcurrencyToken` sur `Product` ; transaction `Serializable` sans stratégie de retry (`OrderService.cs:20-21`). |
+| **P1** | Race condition panier | `CartService.AddAsync` read-modify-write sans transaction (`CartService.cs:47-78`). |
+| **P2** | Revenu du dashboard incohérent | `AdminService.GetDashboardAsync` compte les commandes non annulées même impayées (`AdminService.cs:51-53`) alors que `PaymentStatus` existe. Décider : CA = payé ou commandé. |
+| **P2** | `HomeMedia` peut avoir plusieurs lignes | `HomeMediaService.GetAsync` prend la première sans contrainte d'unicité (`HomeMediaService.cs:18-25`). Forcer une ligne unique. |
 | **P2** | Pas de page 404 personnalisée | Pas de `UseStatusCodePagesWithReExecute`. |
-| **P2** | Dates en UTC affichées telles quelles | Décalage d'1h pour la Tunisie. Convertir à l'affichage ou stocker un fuseau. |
-| **P2** | Newsletter factice | `site.js:1330-1363` valide l'e-mail côté client puis... rien. Aucun endpoint serveur. À retirer ou implémenter. |
-| **P3** | Fichiers inutiles versionnés | `temp.txt`, `test.txt` suivis par git. À supprimer. |
-| **P3** | README obsolète | `README.md:894` dit « Pas d'espace administrateur » alors que l'Admin existe. Mettre à jour la section limites. |
+| **P2** | Dates UTC affichées telles quelles | Décalage horaire possible à l'affichage (Tunisie). Convertir à l'affichage. |
+| **P3** | Seed de démo non idempotent au niveau produit | `ProductCatalogSeeder` compare par nom (OK), mais le catalogue legacy + réel peut surprendre en démo (62 produits). Documenter. |
 
 ---
 
-## 5. Sécurité
+## 9. Duplication & code smells
 
-**Points positifs**
-- Anti-forgery sur tous les POST (`[ValidateAntiForgeryToken]`).
-- `returnUrl` vérifié avec `Url.IsLocalUrl` (pas d'open redirect).
-- Requêtes EF paramétrées (pas d'injection SQL).
-- HTTPS + HSTS hors dev (`Program.cs:48-54`).
-- Aucun secret dans `appsettings.json`.
-
-**À corriger / ajouter**
-- **P0** : secrets admin codés en dur + seed de démo en production (voir §4).
-- **P1** : vérification d'e-mail, mot de passe oublié, confirmation de compte, 2FA absents.
-- **P1** : pas de rate limiting ni CAPTCHA sur login/inscription → brute force.
-- **P1** : uploads validés seulement par extension + `Content-Type` déclaratif. Les SVG sont autorisés → **XSS stocké** possible. Vérifier les magic-bytes, interdire le SVG (ou le servir en `Content-Disposition: attachment`), stocker hors `wwwroot`.
-- **P2** : en-têtes de sécurité absents (CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
-- **P2** : clés Data Protection non persistées → sessions invalidées au redémarrage / en multi-instance.
-- **P2** : configuration cookie explicite (`SecurePolicy`, `SameSite`) recommandée.
-- **P2** : énumération de comptes possible via les erreurs Identity à l'inscription.
-- **P3** : pas de journal d'audit des actions admin.
+| Problème | Où | Correctif |
+|---|---|---|
+| Pipeline upload dupliqué | `ProductsController`, `CategoriesController`, `HomeMediaController`, `AccountController` | Un seul `IFileStorageService` (validation magic-bytes, save, delete, quarantaine). |
+| Pagination dupliquée | `ProductService`, `OrderService`, `AdminService` (×3), `NewsletterService`, `VisitorService` | Helper générique `PagedResult<T>.Create(query, page, pageSize)` + extension `IQueryable`. |
+| Récupération du `userId` dupliquée | `AccountController`, `CartController`, `OrderController`, `CartBadgeViewComponent`, `UserAvatarViewComponent` | `ICurrentUserService` ou extension `User.GetUserId()`. |
+| Mapping `Product → ProductCardViewModel` dupliqué | `HomeController`, `ProductController` | Factory `ProductCardViewModel.FromProduct()`. |
+| `GetCategoriesAsync()` dupliqué | `ProductService` et `AdminService` | Une seule source. |
+| Clés `TempData` en chaînes magiques | `"SuccessMessage"`, `"ErrorMessage"`, `"AdminSuccess"`, `"AdminError"`, `"Newsletter*"` | Constantes `TempDataKeys`. |
+| Exceptions avalées | `catch (IOException) {}` (suppression d'image) | Logger au minimum. |
+| Nombres magiques | seuil stock ≤ 5, tailles de page | Constantes de configuration. |
+| Service dépendant des ViewModels | `AdminService`, `HomeMediaService`, `VisitorService` | DTO dans `Models/`/`Application/`. |
 
 ---
 
-## 6. Fonctionnalités manquantes (socle e-commerce)
+## 10. Tests & qualité
+
+- **64 tests xUnit**, tous verts, exécutés en ~1 s.
+- Bonne couverture du **cœur différenciant** : TechZoneMagic (sélection, fallback, ajustements), `NeedInterpreter`, `ProductSelector`, `RecommendationAssembler`, `CloudflareAiClient`, `MagicSessionContextStore`, `CartController`, `CartViewModel`.
+- **Manque** : tests d'intégration `WebApplicationFactory` (checkout, auth, admin), tests de `OrderService`/`CartService`/`AdminService` avec EF InMemory ou SQLite, tests de l'annulation de commande.
+- **Manque** : CI (build + tests à chaque push), analyse statique (analyzers, `dotnet format`).
+
+---
+
+## 11. Performance & observabilité
+
+- Lectures en `AsNoTracking`, projections ciblées, `Include` maîtrisés.
+- Pagination côté base (`Skip/Take`).
+- Navigation catégories mise en cache par requête (`HttpContext.Items`).
+- Points d'attention :
+  - `AdminService.GetDashboardAsync` enchaîne de nombreuses requêtes (acceptable pour un dashboard, à surveiller).
+  - `ProductSelector` recharge chaque produit via `GetProductByIdAsync` dans la boucle de résultat (`TechZoneMagicService`) — N+1 potentiel ; envisager un chargement groupé.
+  - Pas de `CancellationToken` systématique dans les actions MVC (présent surtout dans la chaîne IA).
+  - Pas de logs structurés centralisés ni de health checks.
+
+---
+
+## 12. Fonctionnalités manquantes (socle e-commerce)
 
 | Priorité | Fonctionnalité | Pourquoi |
 |---|---|---|
-| P0 | Paiement réel (Stripe/PayPal sandbox) ou au moins choix de méthode | Actuellement `PaymentMethod` n'a qu'une valeur (`CashOnDelivery`). |
-| P0 | Tests automatisés (xUnit + `WebApplicationFactory`) | Aucun test dans le dépôt. |
-| P1 | Vérification e-mail + mot de passe oublié + 2FA | Indispensable pour un site "réel". |
-| P1 | Gestion des adresses (carnet, adresse par défaut) | Checkout ressaisi à chaque fois. |
-| P1 | Avis / notes produits (modérés) | Confiance + contenu. |
-| P1 | Codes promo / promotions / frais de livraison / TVA | Total actuellement = somme des prix, sans livraison ni remise. |
-| P1 | Annulation / suivi de commande côté client + timeline | Aujourd'hui seul l'admin change le statut. |
-| P1 | Restauration du stock à l'annulation | Bug métier (voir §4). |
-| P2 | Variantes produit (taille/couleur), SKU, plusieurs images | Le modèle `Product` est mono-image. |
-| P2 | Alertes stock ("prévenez-moi") | Utile en high-tech. |
-| P2 | Wishlist et comparateur côté serveur | Actuellement `localStorage` uniquement. |
-| P2 | SEO : slugs, meta, sitemap.xml, robots.txt, JSON-LD | URLs actuelles `/Product/Details/{id}`. |
-| P2 | Pages légales (CGV, mentions, cookies) + consentement | `Privacy` seule existe. |
-| P2 | Notifications e-mail transactionnelles | Aucune. |
-| P2 | Export CSV / rapports admin, gestion des retours/remboursements | Back-office incomplet. |
-| P3 | Docker Compose + CI GitHub Actions | Reproductibilité + crédibilité. |
-| P3 | Observabilité (logs structurés, health checks) | Débogage production. |
+| P0 | Paiement réel (Stripe/PayPal sandbox) | `PaymentMethod` n'a qu'une valeur (`CashOnDelivery`). |
+| P0 | Tests d'intégration + CI | Crédibilité ingénierie. |
+| P1 | Vérification e-mail + mot de passe oublié + 2FA | Indispensable pour un site « réel ». |
+| P1 | Gestion des adresses (carnet, défaut) | Checkout ressaisi à chaque commande. |
+| P1 | Avis/notes produits modérés | Confiance + contenu. |
+| P1 | Codes promo / frais de livraison / TVA | Total = somme des prix uniquement. |
+| P1 | Annulation/suivi de commande côté client + timeline | Aujourd'hui seul l'admin change le statut. |
+| P1 | Restauration du stock à l'annulation | Bug métier (§8). |
+| P2 | Variantes produit, SKU, galerie multi-images | `Product` est mono-image. |
+| P2 | Alertes stock | Utile en high-tech. |
+| P2 | Wishlist/comparateur côté serveur | Actuellement `localStorage`. |
+| P2 | SEO : slugs, meta, sitemap, robots, JSON-LD | URLs `/Product/Details/{id}`. |
+| P2 | Pages légales (CGV, mentions) + consentement complet | `Privacy`/`Cookies` existent. |
+| P2 | E-mails transactionnels | Aucun. |
+| P3 | Docker Compose + CI GitHub Actions | Reproductibilité. |
+| P3 | Observabilité (logs structurés, health checks) | Production. |
 
 ---
 
-## 7. Améliorations techniques prioritaires
+## 13. Améliorations techniques prioritaires
 
-1. **Extraire un `IFileStorageService`** (valider, sauver, supprimer) et l'utiliser dans les 3 contrôleurs admin. Gain : ~150 lignes supprimées, une seule politique de sécurité.
-2. **Helper de pagination** générique pour supprimer les 5 duplications.
-3. **`ICurrentUserService`** pour centraliser le `userId`.
-4. **`RowVersion` sur `Product`** + `ExecuteUpdate` conditionnel (`WHERE Stock >= qty`) ou stratégie de retry EF.
-5. **Annulation de commande** : transaction qui restitue le stock.
-6. **Guider le seed** par `app.Environment.IsDevelopment()`.
-7. **Configuration** : `IOptions<AdminOptions>` + user-secrets pour les identifiants.
-8. **Logging** : `ILogger<T>` dans les services, surtout pour les échecs d'upload et les changements de statut.
+1. **Sécuriser les secrets et le seed** : `AdminDefaults` → configuration/user-secrets ; `DbSeeder` → `if (app.Environment.IsDevelopment())`.
+2. **Restitution du stock à l'annulation** dans une transaction.
+3. **Extraire un `IFileStorageService`** (magic-bytes, SVG neutralisé, stockage hors `wwwroot`) utilisé par les 3+ contrôleurs.
+4. **`RowVersion` sur `Product`** + `ExecuteUpdate` conditionnel (`WHERE Stock >= qty`) ou retry EF.
+5. **Helper de pagination** + `ICurrentUserService` + constantes `TempDataKeys`.
+6. **Rate limiting** (`AddRateLimiter`) sur login/inscription/newsletter + en-têtes de sécurité.
+7. **Tests d'intégration** (`WebApplicationFactory`) + **CI GitHub Actions**.
+8. **Logging** `ILogger<T>` dans les services (échecs upload, changements de statut, erreurs IA déjà loggées).
 9. **`CancellationToken`** dans les actions et services async.
-10. **Tests** : au minimum `OrderService` (stock, total, annulation), `CartService`, et un test d'intégration du checkout.
+10. **`UseStatusCodePagesWithReExecute("/Home/Error")`** pour une 404 propre.
 
 ---
 
-## 8. Fonctionnalités innovantes (pour impressionner le jury)
+## 14. Roadmap proposée
 
-### A. Dans la logique du site (réalistes et démontrables)
-
-1. **Setup Builder / Configurateur de PC** — *la meilleure idée pour ce site.*
-   L'utilisateur choisit CPU → cartes mères compatibles → RAM → GPU → alimentation, avec **règles de compatibilité** (socket, DDR4/DDR5, watts, format). Total en direct, avertissements, puis « ajouter tout le setup au panier ». Très impressionnant, 100 % offline, et ça exploite le catalogue existant.
-2. **« Fréquemment achetés ensemble »** — recommandations par co-occurrence calculées en SQL sur `OrderItems` (pas besoin de ML). Affichage sur la fiche produit.
-3. **TechZone Score** — note qualité/prix normalisée par catégorie, affichée en badge. Simple à calculer, très visuel.
-4. **Suivi de commande + estimation de livraison par gouvernorat tunisien** — timeline de statuts et date estimée selon la ville.
-5. **Programme de fidélité** — points par achat, paliers (Bronze/Argent/Or), parrainage.
-6. **Ventes flash réelles côté serveur** — le compte à rebours actuel (`site.js:1244-1293`) est simulé « jusqu'à dimanche ». Le brancher sur une entité `Promotion` avec dates en base.
-7. **Avis vérifiés + résumé automatique** — seuls les clients ayant acheté peuvent noter.
-8. **Reprise / trade-in** — estimation d'un ancien produit en bon d'achat.
-9. **Wishlist partageable** — lien public d'une liste de souhaits.
-10. **Alertes stock** — « prévenez-moi quand disponible ».
-
-### B. Logique externe / intégrations (à mentionner comme évolutions)
-
-- Paiement **Stripe sandbox** (ou PayPal).
-- Connexion **Google OAuth**.
-- E-mails **SMTP/SendGrid**, SMS de confirmation.
-- Stockage images **Cloudinary**.
-- **reCAPTCHA** sur inscription/contact.
-- API de livraison / calcul de frais par transporteur.
-- API IA pour assistant d'achat ou génération de descriptions.
-
-### C. Top 5 à faire pour la soutenance (impact / effort)
-
-| # | Fonctionnalité | Impact | Effort | Pourquoi |
-|---|---|---|---|---|
-| 1 | **Setup Builder compatible** | Très élevé | Moyen | Unique, colle parfaitement au high-tech, démontrable en 2 min. |
-| 2 | **Annulation avec restitution du stock** | Élevé | Faible | Corrige un vrai bug métier, montre la rigueur. |
-| 3 | **« Fréquemment achetés ensemble »** | Élevé | Faible/Moyen | Effet "intelligence" sans ML. |
-| 4 | **Suivi de commande + timeline + estimation livraison** | Élevé | Faible | Très visible côté client. |
-| 5 | **Tests + Docker + CI** | Moyen (jury technique) | Moyen | Crédibilité ingénierie. |
-
----
-
-## 9. Roadmap proposée
-
-**Avant la soutenance (1 semaine)**
-1. Déplacer les secrets admin en configuration et désactiver le seed de démo hors dev.
-2. Corriger l'annulation de commande (stock + ventes).
-3. Supprimer `temp.txt` / `test.txt`, mettre à jour le README.
-4. Ajouter un projet de tests avec 5-10 tests clés.
-5. Choisir **une** fonctionnalité innovante (Setup Builder recommandé) et la finir.
+**Avant la soutenance (court terme)**
+1. Déplacer les secrets admin en configuration et gater le seed de démo hors dev.
+2. Corriger l'annulation de commande (stock + ventes) dans une transaction.
+3. Extraire les constantes `TempData` et un helper de pagination.
+4. Ajouter 5-10 tests d'intégration (checkout, auth, admin).
+5. Finaliser la documentation (README + audit) — **fait**.
 
 **Après la soutenance (si le projet continue)**
-6. Extraire `FileStorageService` + helper de pagination + `ICurrentUserService`.
-7. Paiement Stripe sandbox + e-mails transactionnels.
-8. Avis produits + codes promo + frais de livraison.
-9. Docker Compose + CI.
-10. Sécurité uploads (magic-bytes, SVG interdit) + en-têtes HTTP.
+6. `FileStorageService` + sécurisation des uploads (magic-bytes, SVG).
+7. Rate limiting + en-têtes de sécurité (CSP, etc.).
+8. Paiement Stripe sandbox + e-mails transactionnels.
+9. Avis produits + codes promo + frais de livraison.
+10. Docker Compose + CI + observabilité.
 
 ---
 
-## 10. Checklist soutenance
+## 15. Checklist soutenance
 
-**Scénario de démo (5 min)**
-1. Accueil (hero vidéo, catégories, produits).
+**Scénario de démo (5-7 min)**
+1. Accueil (vidéo hero, deals, catégories, produits).
 2. Recherche + filtres + tri + comparateur.
-3. Fiche produit → ajout au panier.
-4. Inscription/connexion → profil.
+3. Fiche produit → ajout au panier → ajout groupé.
+4. Inscription/connexion → profil (+ photo).
 5. Checkout → confirmation → historique.
-6. Admin : dashboard (graphiques), gestion produit (upload), commande (changement de statut).
-7. Fonctionnalité innovante (Setup Builder ou recommandations).
+6. **TechZoneMagic** : besoin + budget → recommandation → ajustement (« moins cher », « nouveau budget »).
+7. Admin : dashboard, CRUD produit (upload), changement de statut de commande, abonnés, visiteurs.
 
-**À préparer comme réponses au jury**
-- « Pourquoi pas de Clean Architecture ? » → MVC en couches assumé, séparation claire, pas de sur-ingénierie pour la taille du projet.
-- « Comment gérez-vous la concurrence sur le stock ? » → transaction sérialisable aujourd'hui, et `RowVersion`/update conditionnel comme évolution.
-- « Où sont les tests ? » → à ajouter, priorité identifiée.
+**Réponses à préparer pour le jury**
+- « Pourquoi pas de Clean Architecture ? » → MVC en couches assumé, séparation claire, pas de sur-ingénierie.
+- « Comment sécurisez-vous l'IA ? » → candidats filtrés serveur, JSON strict, validation, recalcul du total, fallback.
+- « Comment gérez-vous la concurrence sur le stock ? » → transaction sérialisable aujourd'hui, `RowVersion`/update conditionnel comme évolution.
+- « Où sont les tests ? » → 64 tests xUnit sur le cœur métier et l'IA ; intégration/CI à venir.
 - « Le paiement est-il réel ? » → simulé (COD), intégration Stripe prévue.
-- « Comment sécurisez-vous les uploads ? » → validation extension/type, à renforcer (magic-bytes, SVG).
+- « Comment sécurisez-vous les uploads ? » → extension/type/taille aujourd'hui ; magic-bytes + SVG à durcir.
 
 ---
 
-## 11. Quick wins (aujourd'hui, < 2 h)
+## 16. Quick wins (aujourd'hui, < 2 h)
 
-- [ ] Déplacer `AdminPassword` / `AdminEmail` vers `appsettings` ou user-secrets.
+- [ ] Déplacer `AdminEmail`/`AdminPassword` vers configuration/user-secrets.
 - [ ] Entourer `DbSeeder.SeedAsync` d'un `if (app.Environment.IsDevelopment())`.
-- [ ] Supprimer `temp.txt` et `test.txt` du dépôt.
-- [ ] Corriger la section « Limites actuelles » du README (l'admin existe).
-- [ ] Ajouter `UseStatusCodePagesWithReExecute("/Home/Error")`.
-- [ ] Extraire les clés TempData en constantes.
 - [ ] Restituer le stock lors d'une annulation de commande.
+- [ ] Ajouter `UseStatusCodePagesWithReExecute("/Home/Error")`.
+- [ ] Extraire les clés `TempData` en constantes.
+- [ ] Ajouter un helper de pagination générique.
+- [ ] Ajouter `ICurrentUserService` (ou extension `GetUserId()`).
+- [ ] Interdire le SVG dans les uploads (ou le servir en `Content-Disposition: attachment`).
 
 ---
 
-*Audit réalisé sur le code source, sans exécution de l'application. Build vérifié : 0 avertissement, 0 erreur.*
+*Audit réalisé sur le code source et la suite de tests. Build Release : OK. Tests : 64/64 réussis. La configuration Debug n'a pas pu être rebuildée car une instance de l'application était en cours d'exécution (fichier `TechZone.exe`/`TechZone.dll` verrouillé) — sans incidence sur la validité du code.*

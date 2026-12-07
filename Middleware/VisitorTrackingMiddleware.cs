@@ -1,7 +1,4 @@
 using System.Security.Claims;
-using TechZone.Interfaces;
-using TechZone.Models;
-
 namespace TechZone.Middleware
 {
     public class VisitorTrackingMiddleware

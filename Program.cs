@@ -1,16 +1,13 @@
 using DotNetEnv;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
-using TechZone.Data;
-using TechZone.Interfaces;
+using TechZone.Data.Context;
+using TechZone.Infrastructure;
 using TechZone.Middleware;
-using TechZone.Models;
-using TechZone.Options;
-using TechZone.Services;
-
 var builder = WebApplication.CreateBuilder(args);
 
 var envFilePath = Path.Combine(builder.Environment.ContentRootPath, ".env");
@@ -44,6 +41,10 @@ builder.Services
     .Bind(builder.Configuration.GetSection(TechZoneMagicOptions.SectionName));
 
 builder.Services.AddControllersWithViews();
+builder.Services.Configure<RazorViewEngineOptions>(options =>
+{
+    options.ViewLocationExpanders.Add(new FeatureViewLocationExpander());
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>

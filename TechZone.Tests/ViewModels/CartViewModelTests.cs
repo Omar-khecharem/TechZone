@@ -1,6 +1,3 @@
-using TechZone.Models;
-using TechZone.ViewModels;
-
 namespace TechZone.Tests.ViewModels;
 
 public sealed class CartViewModelTests

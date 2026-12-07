@@ -1,9 +1,5 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using TechZone.Interfaces;
-using TechZone.Models;
-using TechZone.ViewModels;
-
 namespace TechZone.Controllers
 {
     public class HomeController : Controller

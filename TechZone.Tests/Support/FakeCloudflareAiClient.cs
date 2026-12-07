@@ -1,4 +1,3 @@
-using TechZone.Interfaces;
 using TechZone.Models.Recommendations;
 
 namespace TechZone.Tests.Support;

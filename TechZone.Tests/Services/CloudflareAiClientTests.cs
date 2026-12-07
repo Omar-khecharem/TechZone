@@ -3,8 +3,6 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using TechZone.Models.Recommendations;
-using TechZone.Options;
-using TechZone.Services;
 using TechZone.Tests.Support;
 
 namespace TechZone.Tests.Services;
