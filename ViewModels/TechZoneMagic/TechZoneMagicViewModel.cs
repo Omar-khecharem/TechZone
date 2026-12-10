@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
-using TechZone.Models.Recommendations;
+﻿using System.ComponentModel.DataAnnotations;
+using TechZone.Domain.Recommendations;
 
 namespace TechZone.ViewModels.TechZoneMagic
 {

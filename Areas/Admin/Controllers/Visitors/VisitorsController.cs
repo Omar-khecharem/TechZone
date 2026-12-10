@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using TechZone.ViewModels.Admin;
+using TechZone.Application.Dtos.Admin;
 
 namespace TechZone.Areas.Admin.Controllers.Visitors
 {
@@ -30,6 +30,19 @@ namespace TechZone.Areas.Admin.Controllers.Visitors
             };
 
             return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteAll()
+        {
+            var removed = await _visitorService.DeleteAllAsync();
+
+            TempData[removed > 0 ? "AdminSuccess" : "AdminError"] = removed > 0
+                ? $"L'historique des visites a été supprimé ({removed} visite(s))."
+                : "Aucun historique de visite à supprimer.";
+
+            return RedirectToAction(nameof(Index));
         }
     }
 }

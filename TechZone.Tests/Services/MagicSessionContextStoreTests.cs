@@ -1,7 +1,7 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Http;
-using TechZone.Models.Recommendations;
+using TechZone.Domain.Recommendations;
 namespace TechZone.Tests.Services;
 
 public sealed class MagicSessionContextStoreTests
