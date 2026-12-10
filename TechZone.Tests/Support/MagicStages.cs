@@ -1,4 +1,4 @@
-using TechZone.Models.Recommendations;
+﻿using TechZone.Domain.Recommendations;
 
 namespace TechZone.Tests.Support;
 

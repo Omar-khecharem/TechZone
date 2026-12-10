@@ -1,6 +1,6 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
-using TechZone.Models.Recommendations;
+using TechZone.Domain.Recommendations;
 namespace TechZone.Controllers.TechZoneMagic
 {
     public class TechZoneMagicController : Controller

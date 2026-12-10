@@ -1,11 +1,11 @@
-using DotNetEnv;
+﻿using DotNetEnv;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
-using TechZone.Data.Context;
+using TechZone.Infrastructure.Persistence;
 using TechZone.Infrastructure;
 using TechZone.Middleware;
 var builder = WebApplication.CreateBuilder(args);
