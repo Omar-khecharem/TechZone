@@ -20,6 +20,8 @@ namespace TechZone.ViewModels.Products
 
         public int SalesCount { get; set; }
 
+        public bool IsFavorite { get; set; }
+
         public bool IsInStock => Stock > 0;
     }
 }

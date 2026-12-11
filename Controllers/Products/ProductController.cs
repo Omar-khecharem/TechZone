@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 namespace TechZone.Controllers.Products
 {
@@ -16,10 +17,12 @@ namespace TechZone.Controllers.Products
         };
 
         private readonly IProductService _productService;
+        private readonly IFavoriteService _favoriteService;
 
-        public ProductController(IProductService productService)
+        public ProductController(IProductService productService, IFavoriteService favoriteService)
         {
             _productService = productService;
+            _favoriteService = favoriteService;
         }
 
         public async Task<IActionResult> Index(
@@ -136,6 +139,8 @@ namespace TechZone.Controllers.Products
                 Math.Max(page, 1),
                 PageSize);
 
+            var favoriteProductIds = await GetFavoriteProductIdsAsync();
+
             var model = new CatalogViewModel
             {
                 SearchTerm = q,
@@ -161,7 +166,8 @@ namespace TechZone.Controllers.Products
                             CategoryId = product.CategoryId,
                             CategoryName = product.Category.Name,
                             Stock = product.Stock,
-                            SalesCount = product.SalesCount
+                            SalesCount = product.SalesCount,
+                            IsFavorite = favoriteProductIds.Contains(product.Id)
                         })
                         .ToList(),
                     Page = products.Page,
@@ -195,8 +201,36 @@ namespace TechZone.Controllers.Products
                 Price = product.Price,
                 ImageUrl = product.ImageUrl,
                 CategoryName = product.Category.Name,
-                Stock = product.Stock
+                Stock = product.Stock,
+                IsFavorite = await IsFavoriteAsync(product.Id)
             });
+        }
+
+        private async Task<IReadOnlyCollection<int>> GetFavoriteProductIdsAsync()
+        {
+            if (User.Identity?.IsAuthenticated != true)
+            {
+                return Array.Empty<int>();
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            return string.IsNullOrEmpty(userId)
+                ? Array.Empty<int>()
+                : await _favoriteService.GetFavoriteProductIdsAsync(userId);
+        }
+
+        private async Task<bool> IsFavoriteAsync(int productId)
+        {
+            if (User.Identity?.IsAuthenticated != true)
+            {
+                return false;
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            return !string.IsNullOrEmpty(userId)
+                && await _favoriteService.IsFavoriteAsync(userId, productId);
         }
 
         private static bool TryParsePrice(string value, out decimal price)

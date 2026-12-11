@@ -1,7 +1,7 @@
 # TechZone — Boutique e-commerce ASP.NET Core MVC (.NET 10)
 
 > **La technologie, bien choisie.**
-> Une boutique en ligne complète (catalogue, panier, commandes, compte client, back-office admin) avec un assistant d'achat intelligent **TechZoneMagic** propulsé par Cloudflare Workers AI, construite avec ASP.NET Core MVC, Entity Framework Core et SQL Server.
+> Une boutique en ligne complète (catalogue, panier, favoris, commandes, compte client, back-office admin) avec un assistant d'achat intelligent **TechZoneMagic** propulsé par Cloudflare Workers AI, construite avec ASP.NET Core MVC, Entity Framework Core et SQL Server.
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core-MVC-512BD4?logo=dotnet&logoColor=white)](https://learn.microsoft.com/aspnet/core/mvc/overview)
@@ -45,11 +45,12 @@
 2. Consultation d'une fiche produit détaillée.
 3. Inscription / connexion sécurisées (ASP.NET Core Identity) avec photo de profil.
 4. Panier persistant en base, ajout groupé et vérification du stock.
-5. Validation de commande avec adresse de livraison et paiement à la livraison.
-6. Historique, détail et confirmation de commande côté client.
-7. **TechZoneMagic** : un assistant qui recommande une sélection de produits à partir d'un besoin exprimé en langage naturel et d'un budget.
-8. **Espace administrateur** : tableau de bord analytique, gestion produits/catégories/commandes/clients, médias de l'accueil, abonnés newsletter et suivi des visiteurs.
-9. Newsletter, bandeau de consentement cookies et suivi de visites anonymisé.
+5. Favoris persistés en base et page « Mes favoris » accessible depuis le compte.
+6. Validation de commande avec adresse de livraison et paiement à la livraison.
+7. Historique, détail et confirmation de commande côté client.
+8. **TechZoneMagic** : un assistant qui recommande une sélection de produits à partir d'un besoin exprimé en langage naturel et d'un budget.
+9. **Espace administrateur** : tableau de bord analytique, gestion produits/catégories/commandes/clients, médias de l'accueil, abonnés newsletter et suivi des visiteurs.
+10. Newsletter, bandeau de consentement cookies et suivi de visites anonymisé.
 
 L'interface est **entièrement en français**, responsive, et suit une direction artistique « high-tech premium » : polices **Inter** et **Sora** (Google Fonts), palette bleu nuit / bleu électrique, logo maison et micro-interactions accessibles.
 
@@ -64,7 +65,7 @@ L'interface est **entièrement en français**, responsive, et suit une direction
 - Tri : en vedette (popularité), prix croissant/décroissant, nom A–Z, nouveautés.
 - Pagination conservant tous les filtres actifs.
 - Bascule grille / liste mémorisée dans `localStorage`.
-- Favoris côté client et **comparateur** jusqu'à 3 produits (mémorisé côté client, modale `<dialog>` native).
+- **Comparateur** jusqu'à 3 produits (mémorisé côté client, modale `<dialog>` native).
 - Ajout groupé au panier (jusqu'à 5 produits par requête, en AJAX ou formulaire classique).
 
 ### Compte client
@@ -82,6 +83,13 @@ L'interface est **entièrement en français**, responsive, et suit une direction
 - Calcul du sous-total et du total dans le ViewModel.
 - Redirection vers la page d'origine après ajout (`returnUrl` local uniquement).
 - Badge de quantité dans l'en-tête (`CartBadgeViewComponent`).
+
+### Favoris
+- Liste de souhaits **persistée en base**, liée à l'utilisateur (relation 1–N).
+- Cœur d'ajout/retrait sur les cartes du catalogue et la fiche produit.
+- Page « Mes favoris » (`/Favorites`) réutilisant la carte produit du catalogue.
+- Contrainte d'unicité `(UserId, ProductId)` : un produit ne peut être mis en favori qu'une fois par utilisateur.
+- Accès réservé aux utilisateurs connectés (`[Authorize]`) ; les visiteurs sont redirigés vers la connexion avec `returnUrl`.
 
 ### Commandes
 - Validation du panier et création de la commande dans une **transaction sérialisable**.
@@ -132,8 +140,8 @@ Configuration détaillée : voir [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md).
 | Domaine | Technologie | Version / détail |
 |---|---|---|
 | Runtime | .NET | `net10.0` (SDK `10.0.401`) |
-| Framework web | ASP.NET Core MVC | Controllers + Razor Views + Areas |
-| ORM | Entity Framework Core | `10.0.15` |
+| Framework web | ASP.NET Core MVC — patron **Modèle-Vue-Contrôleur (MVC)** | Controllers + Razor Views + Areas |
+| ORM (framework) | **Entity Framework Core** | `10.0.15` |
 | Base de données | SQL Server / LocalDB | `TechZoneDb` |
 | Authentification | ASP.NET Core Identity | Rôles + `ApplicationUser` personnalisé |
 | IA | Cloudflare Workers AI | Via `HttpClient` typé, désactivé par défaut |
@@ -141,7 +149,8 @@ Configuration détaillée : voir [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md).
 | Validation | DataAnnotations + jQuery Validation Unobtrusive | Côté serveur et client |
 | Front-end | HTML5, CSS3, JavaScript vanilla | Pas de bundler, pas de framework CSS |
 | Icônes | SVG inline + logo PNG | Aucune bibliothèque d'icônes |
-| Persistance navigateur | `localStorage` | Comparateur, favoris, préférence d'affichage |
+| Persistance navigateur | `localStorage` | Comparateur, préférence d'affichage |
+| Favoris | SQL Server (EF Core) | Liste de souhaits persistée par utilisateur |
 | Tests | xUnit + `Microsoft.NET.Test.Sdk` | 64 tests, projet `TechZone.Tests` |
 
 ### Packages NuGet
@@ -169,7 +178,17 @@ Configuration détaillée : voir [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md).
 
 ## Architecture
 
-L'application suit une architecture **MVC en couches (N-tier)**, avec une séparation claire entre présentation, logique métier et accès aux données, plus une **Area Admin** isolée.
+L'application suit une **Clean Architecture** en couches, avec une séparation claire entre le domaine métier, la logique applicative, l'infrastructure et la présentation, plus une **Area Admin** isolée.
+
+Le patron de conception retenu est le **Modèle-Vue-Contrôleur (MVC)** d'ASP.NET Core :
+
+- le **Domaine** (`Domain/`) regroupe les entités et les règles métier ;
+- l'**Application** (`Application/`) contient les contrats de services, les services métier, les options et les DTO ;
+- la **Vue** (`Views/` + `ViewModels/`) affiche les données ;
+- le **Contrôleur** (`Controllers/` + `Areas/Admin/Controllers/`) orchestre les requêtes HTTP ;
+- l'**Infrastructure** (`Infrastructure/`) fournit EF Core, les migrations, le seed, l'IA et Identity.
+
+L'accès aux données repose sur le framework ORM **Entity Framework Core**, via `ApplicationDbContext` : il mappe les entités vers SQL Server et gère les migrations.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
@@ -189,16 +208,15 @@ L'application suit une architecture **MVC en couches (N-tier)**, avec une sépar
 └───────────────────────────────┬──────────────────────────────┘
                                 │ Interfaces
 ┌───────────────────────────────▼──────────────────────────────┐
-│  Services métier                                              │
+│  Application                                                  │
+│  Abstractions • Services • Dtos • Options                     │
 │  Product • Cart • Order • Account • Admin • HomeMedia         │
-│  Newsletter • Visitor • TechZoneMagic • NeedInterpreter       │
-│  ProductSelector • RecommendationAssembler • CloudflareAi     │
+│  Favorites • Newsletter • Visitor • TechZoneMagic             │
 └───────────────────────────────┬──────────────────────────────┘
                                 │ EF Core
 ┌───────────────────────────────▼──────────────────────────────┐
-│  Données                                                      │
-│  ApplicationDbContext • Migrations • DbSeeder                 │
-│  ProductCatalogSeeder                                         │
+│  Infrastructure                                               │
+│  Persistence (DbContext, Migrations, Seed) • Ai • Identity    │
 └───────────────────────────────┬──────────────────────────────┘
                                 │
 ┌───────────────────────────────▼──────────────────────────────┐
@@ -210,14 +228,18 @@ L'application suit une architecture **MVC en couches (N-tier)**, avec une sépar
 
 | Couche | Dossier | Responsabilité |
 |---|---|---|
-| Modèles de domaine | `Models/` | Entités EF Core, énumérations, résultats métier, pagination, contrats IA |
-| Accès aux données | `Data/` | `DbContext`, configuration Fluent API, migrations, seed |
-| Contrats métier | `Interfaces/` | Abstraction des services injectés |
-| Services | `Services/` | Règles métier, requêtes EF Core, transactions, Identity, orchestration IA |
+| Domaine | `Domain/` | Entités EF Core, énumérations, résultats métier, pagination, contrats IA |
+| Application — contrats | `Application/Abstractions/` | Interfaces des services injectés |
+| Application — services | `Application/Services/` | Règles métier, requêtes EF Core, transactions, orchestration IA |
+| Application — DTO | `Application/Dtos/` | DTO et ViewModels du back-office |
+| Application — options | `Application/Options/` | Options fortement typées (TechZoneMagic) |
+| Infrastructure — données | `Infrastructure/Persistence/` | `DbContext`, configuration Fluent API, migrations, seed |
+| Infrastructure — IA | `Infrastructure/Ai/` | Client Cloudflare, options et validation |
+| Infrastructure — Identity | `Infrastructure/Identity/` | Traduction des erreurs Identity |
+| Infrastructure — vues | `Infrastructure/` | `FeatureViewLocationExpander` — résolution des vues par feature |
 | Middleware | `Middleware/` | Suivi des visites (`VisitorTrackingMiddleware`) |
-| Options | `Options/` | Options fortement typées (Cloudflare, TechZoneMagic) + validation |
 | Présentation | `Controllers/` + `Areas/Admin/Controllers/` | Orchestration HTTP, validation, redirections, messages flash |
-| ViewModels | `ViewModels/` (+ `Admin/`) | Modèles d'affichage, mapping depuis les entités, libellés |
+| ViewModels | `ViewModels/` | Modèles d'affichage, mapping depuis les entités, libellés |
 | Vues | `Views/` + `Areas/Admin/Views/` | Razor, partials, layouts, composants |
 | Composants | `ViewComponents/` | Panier, avatar utilisateur, navigation par catégories |
 | Assets | `wwwroot/` | CSS, JavaScript, images, uploads, bibliothèques clientes |
@@ -300,14 +322,14 @@ TechZone-AspDotNes/
 ├── Areas/
 │   └── Admin/                          # Back-office protégé (rôle Admin)
 │       ├── Controllers/
-│       │   ├── CategoriesController.cs
-│       │   ├── CustomersController.cs
-│       │   ├── DashboardController.cs
-│       │   ├── HomeMediaController.cs
-│       │   ├── OrdersController.cs
-│       │   ├── ProductsController.cs
-│       │   ├── SubscribersController.cs
-│       │   └── VisitorsController.cs
+│       │   ├── Categories/CategoriesController.cs
+│       │   ├── Customers/CustomersController.cs
+│       │   ├── Dashboard/DashboardController.cs
+│       │   ├── HomeMedia/HomeMediaController.cs
+│       │   ├── Orders/OrdersController.cs
+│       │   ├── Products/ProductsController.cs
+│       │   ├── Subscribers/SubscribersController.cs
+│       │   └── Visitors/VisitorsController.cs
 │       └── Views/
 │           ├── _ViewImports.cshtml
 │           ├── _ViewStart.cshtml
@@ -321,95 +343,83 @@ TechZone-AspDotNes/
 │           ├── Subscribers/Index.cshtml
 │           └── Visitors/Index.cshtml
 │
-├── Controllers/                        # Points d'entrée HTTP publics / client
-│   ├── AccountController.cs            # Inscription, connexion, profil, access denied
-│   ├── CartController.cs               # Panier, ajout groupé
-│   ├── ConsentController.cs            # Enregistrement du consentement cookies
+├── Controllers/                        # Points d'entrée HTTP, organisés par feature
 │   ├── HomeController.cs               # Accueil, confidentialité, cookies, erreur
-│   ├── NewsletterController.cs         # Inscription newsletter
-│   ├── OrderController.cs              # Checkout, historique, détail, confirmation
-│   ├── ProductController.cs            # Catalogue et fiche produit
-│   └── TechZoneMagicController.cs      # Assistant IA + ajustements
+│   ├── Account/AccountController.cs    # Inscription, connexion, profil, access denied
+│   ├── Cart/CartController.cs          # Panier, ajout groupé
+│   ├── Consent/ConsentController.cs    # Enregistrement du consentement cookies
+│   ├── Favorites/FavoritesController.cs # Liste de souhaits + ajout/retrait
+│   ├── Newsletter/NewsletterController.cs
+│   ├── Orders/OrderController.cs       # Checkout, historique, détail, confirmation
+│   ├── Products/ProductController.cs   # Catalogue et fiche produit
+│   └── TechZoneMagic/TechZoneMagicController.cs  # Assistant IA + ajustements
 │
-├── Data/
-│   ├── ApplicationDbContext.cs         # DbContext + Fluent API + contraintes
-│   ├── DbSeeder.cs                     # Admin, catégories, catalogue legacy, commandes démo
-│   ├── ProductCatalogSeeder.cs         # Catalogue réel (catégories + produits)
-│   └── Migrations/                     # 7 migrations + snapshot
+├── Application/                        # Couche applicative
+│   ├── Abstractions/                   # 15 contrats de services (par feature)
+│   │   ├── Accounts/IAccountService.cs
+│   │   ├── Admin/IAdminService.cs
+│   │   ├── Cart/ICartService.cs
+│   │   ├── Favorites/IFavoriteService.cs
+│   │   ├── Home/IHomeMediaService.cs
+│   │   ├── Newsletter/INewsletterService.cs
+│   │   ├── Orders/IOrderService.cs
+│   │   ├── Products/IProductService.cs
+│   │   ├── TechZoneMagic/
+│   │   │   ├── ICloudflareAiClient.cs
+│   │   │   ├── IMagicSessionContextStore.cs
+│   │   │   ├── INeedInterpreter.cs
+│   │   │   ├── IProductSelector.cs
+│   │   │   ├── IRecommendationAssembler.cs
+│   │   │   └── ITechZoneMagicService.cs
+│   │   └── Visitors/IVisitorService.cs
+│   ├── Dtos/Admin/                     # AdminOperationResult + Dashboard, Produits, Catégories,
+│   │                                   # Commandes, Clients, Médias, Abonnés, Visiteurs
+│   ├── Options/TechZoneMagicOptions.cs
+│   └── Services/                       # Implémentations métier (par feature)
+│       ├── Accounts/AccountService.cs
+│       ├── Admin/AdminService.cs
+│       ├── Cart/CartService.cs
+│       ├── Favorites/FavoriteService.cs
+│       ├── Home/HomeMediaService.cs
+│       ├── Newsletter/NewsletterService.cs
+│       ├── Orders/OrderService.cs
+│       ├── Products/ProductService.cs
+│       ├── TechZoneMagic/              # MagicSessionContextStore, NeedInterpreter, ProductSelector,
+│       │                               # RecommendationAssembler, TechZoneMagicService, TextNormalizer
+│       └── Visitors/VisitorService.cs
 │
-├── Interfaces/                         # 16 contrats de services
-│   ├── IAccountService.cs
-│   ├── IAdminService.cs
-│   ├── ICartService.cs
-│   ├── ICloudflareAiClient.cs
-│   ├── IHomeMediaService.cs
-│   ├── IMagicSessionContextStore.cs
-│   ├── INeedInterpreter.cs
-│   ├── INewsletterService.cs
-│   ├── IOrderService.cs
-│   ├── IProductSelector.cs
-│   ├── IProductService.cs
-│   ├── IRecommendationAssembler.cs
-│   ├── ITechZoneMagicService.cs
-│   └── IVisitorService.cs
+├── Domain/                             # Entités et objets métier (par feature)
+│   ├── Accounts/ApplicationUser.cs
+│   ├── Cart/                           # Cart, CartItem, *Status, CartBatchAddResult
+│   ├── Categories/Category.cs
+│   ├── Consent/CookieConsentRecord.cs
+│   ├── Favorites/                      # Favorite, FavoriteOperationStatus
+│   ├── Home/HomeMedia.cs
+│   ├── Newsletter/NewsletterSubscriber.cs
+│   ├── Orders/                         # Order, OrderItem, statuts, PlaceOrderRequest, ...
+│   ├── Products/Product.cs
+│   ├── Recommendations/                # AiContracts.cs, MagicModels.cs
+│   ├── Shared/                         # AdminDefaults, ErrorViewModel, PagedResult
+│   └── Visitors/SiteVisit.cs
+│
+├── Infrastructure/                     # Adaptateurs techniques
+│   ├── Ai/                             # CloudflareAiClient, CloudflareAiOptions + validator
+│   ├── FeatureViewLocationExpander.cs  # Résolution des vues par feature
+│   ├── Identity/FrenchIdentityErrorDescriber.cs
+│   └── Persistence/
+│       ├── ApplicationDbContext.cs     # DbContext + Fluent API + contraintes
+│       ├── Migrations/                 # 9 migrations + snapshot
+│       └── Seeders/
+│           ├── DbSeeder.cs             # Admin, catégories, catalogue legacy, commandes démo
+│           └── ProductCatalogSeeder.cs # Catalogue réel (catégories + produits)
 │
 ├── Middleware/
 │   └── VisitorTrackingMiddleware.cs    # Suivi des visites HTML GET
 │
-├── Models/                             # Entités et objets métier
-│   ├── Recommendations/
-│   │   ├── AiContracts.cs              # Contrats Cloudflare + codes d'erreur
-│   │   └── MagicModels.cs              # Profil de besoin, candidats, résultats, ajustements
-│   ├── ApplicationUser.cs
-│   ├── Category.cs
-│   ├── Product.cs
-│   ├── Cart.cs
-│   ├── CartItem.cs
-│   ├── Order.cs
-│   ├── OrderItem.cs
-│   ├── HomeMedia.cs
-│   ├── NewsletterSubscriber.cs
-│   ├── SiteVisit.cs
-│   ├── CookieConsentRecord.cs
-│   ├── PagedResult.cs
-│   ├── OrderHistoryPage.cs
-│   ├── PlaceOrderRequest.cs
-│   ├── OrderPlacementResult.cs
-│   ├── CartBatchAddResult.cs
-│   ├── AdminDefaults.cs
-│   └── *.cs                            # Énumérations (OrderStatus, PaymentMethod, ...)
-│
-├── Options/                            # Options fortement typées
-│   ├── CloudflareAiOptions.cs
-│   ├── CloudflareAiOptionsValidator.cs
-│   └── TechZoneMagicOptions.cs
-│
-├── Services/                           # Implémentations métier
-│   ├── AccountService.cs
-│   ├── AdminService.cs
-│   ├── CartService.cs
-│   ├── CloudflareAiClient.cs
-│   ├── FrenchIdentityErrorDescriber.cs
-│   ├── HomeMediaService.cs
-│   ├── MagicSessionContextStore.cs
-│   ├── NeedInterpreter.cs
-│   ├── NewsletterService.cs
-│   ├── OrderService.cs
-│   ├── ProductSelector.cs
-│   ├── ProductService.cs
-│   ├── RecommendationAssembler.cs
-│   ├── TechZoneMagicService.cs
-│   ├── TextNormalizer.cs
-│   └── VisitorService.cs
-│
 ├── TechZone.Tests/                     # Projet de tests xUnit
 │   ├── Controllers/CartControllerTests.cs
-│   ├── Services/CloudflareAiClientTests.cs
-│   ├── Services/MagicSessionContextStoreTests.cs
-│   ├── Services/NeedInterpreterTests.cs
-│   ├── Services/ProductSelectorTests.cs
-│   ├── Services/RecommendationAssemblerTests.cs
-│   ├── Services/TechZoneMagicServiceTests.cs
+│   ├── Services/                       # CloudflareAiClient, MagicSessionContextStore, NeedInterpreter,
+│   │                                   # ProductSelector, RecommendationAssembler, TechZoneMagicService
 │   ├── Support/                        # Fakes, stubs, handlers, logger
 │   ├── ViewModels/CartViewModelTests.cs
 │   └── TechZone.Tests.csproj
@@ -419,26 +429,25 @@ TechZone-AspDotNes/
 │   ├── CategoryNavViewComponent.cs
 │   └── UserAvatarViewComponent.cs
 │
-├── ViewModels/                         # Modèles d'affichage
-│   ├── Admin/                          # Dashboard, produits, catégories, commandes, clients...
-│   ├── CartViewModel.cs
-│   ├── CatalogViewModel.cs
-│   ├── CheckoutViewModel.cs
-│   ├── HomeViewModel.cs
-│   ├── Order*.cs
-│   ├── Product*.cs
-│   ├── ProfileViewModel.cs
-│   ├── TechZoneMagicViewModel.cs
-│   └── ...
+├── ViewModels/                         # Modèles d'affichage (par feature)
+│   ├── Accounts/                       # Login, Register, Profile
+│   ├── Cart/                           # CartViewModel, CartItemViewModel
+│   ├── Categories/CategoryFilterViewModel.cs
+│   ├── Favorites/FavoritesViewModel.cs
+│   ├── Home/HomeViewModel.cs
+│   ├── Orders/                         # Checkout, historique, détail, confirmation, résumés
+│   ├── Products/                       # Catalog, ProductCard, ProductDetails
+│   └── TechZoneMagic/TechZoneMagicViewModel.cs
 │
 ├── Views/
 │   ├── _ViewImports.cshtml
 │   ├── _ViewStart.cshtml
 │   ├── Account/                        # AccessDenied, Login, Profile, Register
 │   ├── Cart/Index.cshtml
+│   ├── Favorites/Index.cshtml
 │   ├── Home/                           # Cookies, Index, Privacy
-│   ├── Order/                          # Checkout, Confirmation, Details, History
-│   ├── Product/                        # Index, Details, _ProductCard
+│   ├── Orders/                         # Checkout, Confirmation, Details, History
+│   ├── Products/                       # Index, Details, _ProductCard
 │   ├── TechZoneMagic/Index.cshtml
 │   └── Shared/
 │       ├── _Layout.cshtml
@@ -450,24 +459,10 @@ TechZone-AspDotNes/
 │       └── Components/                 # CartBadge, CategoryNav, UserAvatar
 │
 ├── wwwroot/
-│   ├── css/
-│   │   ├── site.css                    # Design system boutique
-│   │   ├── admin.css                   # Design system back-office
-│   │   └── techzone-magic.css          # Styles de l'assistant IA
-│   ├── js/
-│   │   ├── site.js                     # Interactions boutique
-│   │   └── techzone-magic.js           # Interactions assistant IA
-│   ├── images/
-│   │   ├── categories/*.svg
-│   │   ├── hero/hero-poster.svg
-│   │   ├── logo/                       # logo.png, favicon, apple-touch-icon
-│   │   ├── products/*                  # JPG / WEBP / SVG
-│   │   └── placeholder-tech.svg
-│   ├── uploads/                        # Fichiers uploadés (gitignorés)
-│   │   ├── avatars/
-│   │   ├── categories/
-│   │   ├── products/
-│   │   └── home/
+│   ├── css/                            # site.css, admin.css, techzone-magic.css
+│   ├── js/                             # site.js, techzone-magic.js
+│   ├── images/                         # categories, hero, logo, products, placeholder
+│   ├── uploads/                        # avatars, categories, products, home (gitignoré)
 │   ├── lib/                            # jQuery, validation, unobtrusive
 │   └── favicon.ico
 │
@@ -480,6 +475,7 @@ TechZone-AspDotNes/
 ├── .gitignore
 ├── appsettings.json                    # Chaîne de connexion + options
 ├── appsettings.Development.json
+├── GlobalUsings.cs                     # Usings globaux
 ├── Program.cs                          # DI, Identity, pipeline, seed
 ├── TechZone.csproj                     # net10.0 + packages
 ├── TechZone-AspDotNes.sln              # Solution (app + tests)
@@ -498,8 +494,10 @@ TechZone-AspDotNes/
 erDiagram
     ApplicationUser ||--o| Cart : "possède"
     ApplicationUser ||--o{ Order : "passe"
+    ApplicationUser ||--o{ Favorite : "met en favori"
     Cart ||--o{ CartItem : "contient"
     Product ||--o{ CartItem : "est ajouté"
+    Product ||--o{ Favorite : "est favori"
     Category ||--o{ Product : "regroupe"
     Order ||--o{ OrderItem : "contient"
     Product ||--o{ OrderItem : "est référencé"
@@ -538,6 +536,12 @@ erDiagram
         int CartId FK
         int ProductId FK
         int Quantity
+    }
+    Favorite {
+        int Id PK
+        string UserId FK
+        int ProductId FK
+        datetime CreatedAt
     }
     Order {
         int Id PK
@@ -612,11 +616,12 @@ erDiagram
 
 | Entité | Rôle | Points clés |
 |---|---|---|
-| `ApplicationUser` | Utilisateur Identity étendu | `FirstName`, `LastName`, `ProfilePictureUrl`, `Cart` (1–1), `Orders` (1–N) |
+| `ApplicationUser` | Utilisateur Identity étendu | `FirstName`, `LastName`, `ProfilePictureUrl`, `Cart` (1–1), `Orders` (1–N), `Favorites` (1–N) |
 | `Category` | Univers produit | Nom unique, description, image |
 | `Product` | Article du catalogue | Prix, stock, ventes, visuel, date de création |
 | `Cart` | Panier d'un utilisateur | Relation 1–1 avec `ApplicationUser` |
 | `CartItem` | Ligne de panier | Unique par couple `(CartId, ProductId)`, quantité > 0 |
+| `Favorite` | Produit favori d'un utilisateur | Unique par couple `(UserId, ProductId)`, date d'ajout |
 | `Order` | Commande validée | Snapshot de l'adresse, total, statuts, numéro unique |
 | `OrderItem` | Ligne de commande | **Snapshot** du nom et du prix unitaire |
 | `HomeMedia` | Contenu média de l'accueil | Vidéo hero, poster, promo, produit vedette, deal |
@@ -633,6 +638,7 @@ erDiagram
 | `PaymentStatus` | `Pending`, `Paid`, `Failed` | En attente, Payé, Échoué |
 | `AddToCartStatus` | `Added`, `ProductNotFound`, `OutOfStock`, `InsufficientStock` | Résultat d'ajout au panier |
 | `CartOperationStatus` | `Success`, `ItemNotFound`, `InvalidQuantity`, `InsufficientStock` | Résultat d'opération panier |
+| `FavoriteOperationStatus` | `Added`, `Removed`, `ProductNotFound` | Résultat d'ajout/retrait d'un favori |
 | `RecommendationMode` | `None`, `Ai`, `Fallback` | Origine de la recommandation |
 | `MagicAdjustmentKind` | `Cheaper`, `MorePowerful`, `ReplaceProduct`, `ChangeCategory`, `NewBudget`, `FewerProducts` | Types d'ajustement |
 
@@ -643,6 +649,7 @@ Les énumérations de commande sont **stockées en chaînes** en base (`HasConve
 - `Category.Name` : index unique.
 - `Cart.UserId` : index unique (un panier par utilisateur).
 - `CartItem (CartId, ProductId)` : index unique.
+- `Favorite (UserId, ProductId)` : index unique (un favori par produit et par utilisateur).
 - `Order.OrderNumber` : index unique.
 - `NewsletterSubscriber.Email` : index unique.
 - `CookieConsentRecord.VisitorId` : index unique.
@@ -653,6 +660,8 @@ Les énumérations de commande sont **stockées en chaînes** en base (`HasConve
   - `Category → Product` : `Restrict`.
   - `Cart → CartItem` : `Cascade`.
   - `CartItem → Product` : `Restrict`.
+  - `Favorite → User` : `Cascade`.
+  - `Favorite → Product` : `Restrict`.
   - `Order → OrderItem` : `Cascade`.
   - `Order → User` : `Restrict`.
   - `OrderItem → Product` : `Restrict`.
@@ -693,6 +702,8 @@ Un numéro temporaire basé sur un GUID est généré pour satisfaire la contrai
 | POST | `/Cart/AddSelection` | `Cart` | Authentifié | Ajout groupé (max. 5) |
 | POST | `/Cart/UpdateQuantity` | `Cart` | Authentifié | Modification de quantité |
 | POST | `/Cart/Remove` | `Cart` | Authentifié | Suppression d'une ligne |
+| GET | `/Favorites` | `Favorites` | Authentifié | Mes favoris |
+| POST | `/Favorites/Toggle` | `Favorites` | Authentifié | Ajout/retrait d'un favori |
 | GET/POST | `/Order/Checkout` | `Order` | Authentifié | Formulaire et validation de commande |
 | GET | `/Order/Confirmation/{id}` | `Order` | Authentifié | Confirmation |
 | GET | `/Order/History?page=n` | `Order` | Authentifié | Historique paginé |
@@ -733,11 +744,11 @@ Tous les `POST` sont protégés par `[ValidateAntiForgeryToken]`.
 
 ### Authentification et autorisation
 - ASP.NET Core Identity avec `ApplicationUser` et rôles (`Admin`).
-- `[Authorize]` sur `AccountController`, `CartController`, `OrderController`.
+- `[Authorize]` sur `AccountController`, `CartController`, `FavoritesController`, `OrderController`.
 - `[Authorize(Roles = "Admin")]` sur toute l'Area Admin.
 - `[AllowAnonymous]` sur `Register`, `Login`, `AccessDenied`.
 - Contrôle systématique de l'utilisateur courant via `ClaimTypes.NameIdentifier`.
-- Toutes les requêtes panier/commande sont filtrées par `UserId`.
+- Toutes les requêtes panier/commande/favoris sont filtrées par `UserId`.
 
 ### Protection des entrées
 - Validation serveur via DataAnnotations, validation client via jQuery Validation Unobtrusive.
@@ -900,8 +911,9 @@ Le fichier `.env` est chargé au démarrage (sans écraser les variables déjà 
 | `20261125181704_AddHomeMedia` | Médias de l'accueil |
 | `20261204161612_AddHomeSpotlightConfig` | Produit hero / deal de l'accueil |
 | `20261205160038_AddAudienceTracking` | Visites + consentement cookies |
+| `20261211094448_AddFavorites` | Table `Favorites` + index unique `(UserId, ProductId)` |
 
-Le snapshot courant est `Data/Migrations/ApplicationDbContextModelSnapshot.cs`.
+Le snapshot courant est `Infrastructure/Persistence/Migrations/ApplicationDbContextModelSnapshot.cs`.
 
 ### Commandes utiles
 
@@ -957,7 +969,7 @@ Environ **62 produits** au total (12 de démonstration legacy + 50 produits rée
 | Admin | `admin@techzone.fr` | `Admin1234` |
 | Client démo | `amine.bensalah@example.com` (et 4 autres) | `Client1234` |
 
-> ⚠️ Ces identifiants sont **codés en dur** (`Models/AdminDefaults.cs`) à des fins de démonstration. À déplacer en configuration / secrets avant tout déploiement réel.
+> ⚠️ Ces identifiants sont **codés en dur** (`Domain/Shared/AdminDefaults.cs`) à des fins de démonstration. À déplacer en configuration / secrets avant tout déploiement réel.
 
 ---
 
@@ -971,7 +983,7 @@ Environ **62 produits** au total (12 de démonstration legacy + 50 produits rée
 - En-tête (ombre au scroll), menu mobile avec piège de focus et `Échap`.
 - Dropdowns `<details>`, accordéon FAQ accessible.
 - Filtres catalogue (double range de prix, auto-submit, tri).
-- Vue grille/liste mémorisée, favoris, comparateur (`<dialog>`).
+- Vue grille/liste mémorisée, comparateur (`<dialog>`).
 - Boutons afficher/masquer le mot de passe.
 - Ajout groupé au panier en AJAX.
 - Interactions TechZoneMagic (ajustements, résultats).
@@ -1043,7 +1055,7 @@ dotnet test TechZone.Tests/TechZone.Tests.csproj
 - Pas d'en-têtes de sécurité (CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
 - Pas de `RowVersion`/verrou optimiste sur `Product` (risque de survente sous forte concurrence).
 - L'annulation d'une commande par l'admin ne restitue pas le stock.
-- Favoris et comparateur uniquement côté navigateur.
+- Comparateur uniquement côté navigateur ; les favoris nécessitent un compte.
 - Visuels produits hétérogènes (mix SVG/JPG/WEBP), pas de galerie multi-images.
 - LocalDB orienté Windows.
 

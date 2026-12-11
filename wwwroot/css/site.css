@@ -2899,6 +2899,7 @@ details[open] > summary .tz-caret {
   background: rgba(255, 255, 255, 0.9);
   color: var(--tz-muted);
   cursor: pointer;
+  text-decoration: none;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   transition: color 160ms ease, border-color 160ms ease, background 160ms ease, transform 160ms ease;
@@ -4261,6 +4262,16 @@ body.has-comparebar {
 .pd-btn-secondary:hover {
   border-color: var(--tz-ink);
   background: var(--tz-paper);
+}
+
+.pd-btn.is-favorite {
+  border-color: rgba(37, 99, 235, 0.3);
+  background: var(--tz-sand);
+  color: var(--tz-accent);
+}
+
+.pd-btn.is-favorite svg {
+  fill: currentColor;
 }
 
 .pd-note {

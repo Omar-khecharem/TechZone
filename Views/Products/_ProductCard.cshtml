@@ -6,17 +6,35 @@
 
 <article class="cat-product" data-product-card data-product-id="@Model.Id">
     <div class="cat-product-media">
-        <a class="cat-product-link" asp-action="Details" asp-route-id="@Model.Id" aria-label="Voir @Model.Name">
+        <a class="cat-product-link" asp-controller="Product" asp-action="Details" asp-route-id="@Model.Id" aria-label="Voir @Model.Name">
             <img src="@Model.ImageUrl" alt="@Model.Name" loading="lazy" decoding="async" />
         </a>
 
-        <button class="cat-heart" type="button" data-wishlist="@Model.Id"
-                aria-label="Ajouter @Model.Name aux favoris" aria-pressed="false">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 20s-7-4.4-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7 2.7C19 15.6 12 20 12 20Z"
-                      stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-            </svg>
-        </button>
+        @if (isAuthenticated)
+        {
+            <form class="cat-fav-form" asp-controller="Favorites" asp-action="Toggle" method="post">
+                <input type="hidden" name="productId" value="@Model.Id" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button class="cat-heart @(Model.IsFavorite ? "is-saved" : null)" type="submit"
+                        aria-label="@(Model.IsFavorite ? $"Retirer {Model.Name} des favoris" : $"Ajouter {Model.Name} aux favoris")"
+                        aria-pressed="@(Model.IsFavorite ? "true" : "false")">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 20s-7-4.4-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7 2.7C19 15.6 12 20 12 20Z"
+                              stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                    </svg>
+                </button>
+            </form>
+        }
+        else
+        {
+            <a class="cat-heart" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl"
+               aria-label="Se connecter pour ajouter @Model.Name aux favoris">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 20s-7-4.4-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7 2.7C19 15.6 12 20 12 20Z"
+                          stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                </svg>
+            </a>
+        }
     </div>
 
     <div class="cat-product-body">
@@ -29,7 +47,7 @@
         </div>
 
         <h3 class="cat-product-name">
-            <a asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a>
+            <a asp-controller="Product" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a>
         </h3>
 
         <div class="cat-product-meta">
@@ -47,7 +65,7 @@
     </div>
 
     <div class="cat-product-actions">
-        <a class="cat-product-view" asp-action="Details" asp-route-id="@Model.Id" aria-label="Fiche de @Model.Name">
+        <a class="cat-product-view" asp-controller="Product" asp-action="Details" asp-route-id="@Model.Id" aria-label="Fiche de @Model.Name">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12Z"
                       stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />

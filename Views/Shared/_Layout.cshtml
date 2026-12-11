@@ -81,8 +81,10 @@
                                 <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Espace admin</a>
                             }
                             <a asp-area="" asp-controller="Account" asp-action="Profile">Mon profil</a>
+                            <a asp-area="" asp-controller="Favorites" asp-action="Index">Mes favoris</a>
                             <a asp-area="" asp-controller="Order" asp-action="History">Mes commandes</a>
-                            <a asp-area="" asp-controller="Cart" asp-action="Index">Mon panier</a>
+                    <a asp-area="" asp-controller="Cart" asp-action="Index">Mon panier</a>
+                    <a asp-area="" asp-controller="Favorites" asp-action="Index">Mes favoris</a>
                             <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
                                 <button type="submit" class="tz-account-logout">Déconnexion</button>
                             </form>
@@ -194,6 +196,7 @@
                         <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Espace admin</a>
                     }
                     <a asp-area="" asp-controller="Account" asp-action="Profile">Mon profil</a>
+                    <a asp-area="" asp-controller="Favorites" asp-action="Index">Mes favoris</a>
                     <a asp-area="" asp-controller="Order" asp-action="History">Mes commandes</a>
                     <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
                         <button type="submit" class="tz-mobile-logout">Déconnexion</button>
@@ -234,6 +237,7 @@
                     @if (isAuthenticated)
                     {
                         <a asp-area="" asp-controller="Account" asp-action="Profile">Mon profil</a>
+                        <a asp-area="" asp-controller="Favorites" asp-action="Index">Mes favoris</a>
                         <a asp-area="" asp-controller="Order" asp-action="History">Mes commandes</a>
                     }
                     else

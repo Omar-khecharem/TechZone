@@ -364,6 +364,34 @@ namespace TechZone.Infrastructure.Persistence.Migrations
                     b.ToTable("CookieConsents");
                 });
 
+            modelBuilder.Entity("TechZone.Domain.Favorites.Favorite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("UserId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("Favorites");
+                });
+
             modelBuilder.Entity("TechZone.Domain.Home.HomeMedia", b =>
                 {
                     b.Property<int>("Id")
@@ -779,6 +807,25 @@ namespace TechZone.Infrastructure.Persistence.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("TechZone.Domain.Favorites.Favorite", b =>
+                {
+                    b.HasOne("TechZone.Domain.Products.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TechZone.Domain.Accounts.ApplicationUser", "User")
+                        .WithMany("Favorites")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("TechZone.Domain.Orders.Order", b =>
                 {
                     b.HasOne("TechZone.Domain.Accounts.ApplicationUser", "User")
@@ -823,6 +870,8 @@ namespace TechZone.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("TechZone.Domain.Accounts.ApplicationUser", b =>
                 {
                     b.Navigation("Cart");
+
+                    b.Navigation("Favorites");
 
                     b.Navigation("Orders");
                 });

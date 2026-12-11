@@ -17,6 +17,8 @@ namespace TechZone.Infrastructure.Persistence
 
         public DbSet<CartItem> CartItems => Set<CartItem>();
 
+        public DbSet<Favorite> Favorites => Set<Favorite>();
+
         public DbSet<Order> Orders => Set<Order>();
 
         public DbSet<OrderItem> OrderItems => Set<OrderItem>();
@@ -81,6 +83,19 @@ namespace TechZone.Infrastructure.Persistence
                     .OnDelete(DeleteBehavior.Restrict);
                 entity.ToTable(table =>
                     table.HasCheckConstraint("CK_CartItems_Quantity", "[Quantity] > 0"));
+            });
+
+            builder.Entity<Favorite>(entity =>
+            {
+                entity.HasIndex(favorite => new { favorite.UserId, favorite.ProductId }).IsUnique();
+                entity.HasOne(favorite => favorite.User)
+                    .WithMany(user => user.Favorites)
+                    .HasForeignKey(favorite => favorite.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(favorite => favorite.Product)
+                    .WithMany()
+                    .HasForeignKey(favorite => favorite.ProductId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             builder.Entity<Order>(entity =>

@@ -43,7 +43,7 @@ TechZone couvre :
 
 ## 3. Architecture & couches
 
-L'application est un **monolithe MVC en couches (N-tier)** avec une Area Admin.
+L'application est un **monolithe MVC en couches (N-tier)** avec une Area Admin. Le patron est **Modèle-Vue-Contrôleur (MVC)** d'ASP.NET Core (Modèle dans `Models/`, Vue dans `Views/`, Contrôleur dans `Controllers/`), et l'accès aux données utilise le framework ORM **Entity Framework Core** (`ApplicationDbContext` + migrations vers SQL Server).
 
 ```text
 Navigateur
@@ -67,10 +67,10 @@ SQL Server / LocalDB (TechZoneDb)
 
 ### Ce qui est bien
 - Séparation claire `Controllers → Interfaces → Services → Data`.
-- Injection de dépendances systématique (`Program.cs:79-91`).
+- Injection de dépendances systématique (`Program.cs:80-92`).
 - ViewModels dédiés ; entités jamais exposées directement.
-- `AsNoTracking` sur les lectures ; contraintes Fluent API et `CHECK` (`Data/ApplicationDbContext.cs`).
-- Transaction sérialisable pour la commande (`Services/OrderService.cs:20-21`).
+- `AsNoTracking` sur les lectures ; contraintes Fluent API et `CHECK` (`Data/Context/ApplicationDbContext.cs`).
+- Transaction sérialisable pour la commande (`Services/Orders/OrderService.cs:18`).
 - Area Admin isolée par `[Authorize(Roles = "Admin")]`.
 - **Chaîne IA défensive** : interprétation du besoin → sélection de candidats → validation stricte de la réponse IA → recalcul serveur → fallback.
 - Options validées au démarrage (`CloudflareAiOptionsValidator`, `ValidateOnStart`).
@@ -103,14 +103,14 @@ TechZone-AspDotNes/
 ├── Areas/
 │   └── Admin/                                  [Back-office, rôle Admin]
 │       ├── Controllers/
-│       │   ├── CategoriesController.cs          CRUD catégories + upload image
-│       │   ├── CustomersController.cs           Liste + fiche client
-│       │   ├── DashboardController.cs           Tableau de bord analytique
-│       │   ├── HomeMediaController.cs           Vidéo hero, poster, promo, deal
-│       │   ├── OrdersController.cs              Liste, détail, MAJ statuts
-│       │   ├── ProductsController.cs            CRUD produits + upload image
-│       │   ├── SubscribersController.cs         Liste/suppression abonnés
-│       │   └── VisitorsController.cs            Stats + journal des visites
+│       │   ├── Categories/CategoriesController.cs      CRUD catégories + upload image
+│       │   ├── Customers/CustomersController.cs        Liste + fiche client
+│       │   ├── Dashboard/DashboardController.cs        Tableau de bord analytique
+│       │   ├── HomeMedia/HomeMediaController.cs        Vidéo hero, poster, promo, deal
+│       │   ├── Orders/OrdersController.cs              Liste, détail, MAJ statuts
+│       │   ├── Products/ProductsController.cs          CRUD produits + upload image
+│       │   ├── Subscribers/SubscribersController.cs    Liste/suppression abonnés
+│       │   └── Visitors/VisitorsController.cs          Stats + journal des visites
 │       └── Views/
 │           ├── _ViewImports.cshtml
 │           ├── _ViewStart.cshtml
@@ -124,20 +124,21 @@ TechZone-AspDotNes/
 │           ├── Subscribers/Index.cshtml
 │           └── Visitors/Index.cshtml
 │
-├── Controllers/                                [HTTP public / client]
-│   ├── AccountController.cs                    Register, Login, Logout, Profile, AccessDenied
-│   ├── CartController.cs                       Index, Add, AddSelection, UpdateQuantity, Remove
-│   ├── ConsentController.cs                    Save (consentement cookies)
+├── Controllers/                                [HTTP public / client, par feature]
 │   ├── HomeController.cs                       Index, Privacy, Cookies, Error
-│   ├── NewsletterController.cs                 Subscribe (AJAX ou formulaire)
-│   ├── OrderController.cs                      Checkout, History, Confirmation, Details
-│   ├── ProductController.cs                    Index (catalogue), Details
-│   └── TechZoneMagicController.cs              Index (GET/POST), Adjust
+│   ├── Account/AccountController.cs            Register, Login, Logout, Profile, AccessDenied
+│   ├── Cart/CartController.cs                  Index, Add, AddSelection, UpdateQuantity, Remove
+│   ├── Consent/ConsentController.cs            Save (consentement cookies)
+│   ├── Newsletter/NewsletterController.cs      Subscribe (AJAX ou formulaire)
+│   ├── Orders/OrderController.cs               Checkout, History, Confirmation, Details
+│   ├── Products/ProductController.cs           Index (catalogue), Details
+│   └── TechZoneMagic/TechZoneMagicController.cs  Index (GET/POST), Adjust
 │
 ├── Data/
-│   ├── ApplicationDbContext.cs                 DbContext + Fluent API + CHECK
-│   ├── DbSeeder.cs                             Admin, images catégories, catalogue legacy, commandes démo
-│   ├── ProductCatalogSeeder.cs                 Catégories + 50 produits réels
+│   ├── Context/ApplicationDbContext.cs         DbContext + Fluent API + CHECK
+│   ├── Seeders/
+│   │   ├── DbSeeder.cs                         Admin, images catégories, catalogue legacy, commandes démo
+│   │   └── ProductCatalogSeeder.cs             Catégories + 50 produits réels
 │   └── Migrations/
 │       ├── 20261118100055_InitialCreate
 │       ├── 20261118101101_AddFirstAndLastNameToUser
@@ -149,76 +150,68 @@ TechZone-AspDotNes/
 │       ├── 20261205160038_AddAudienceTracking
 │       └── ApplicationDbContextModelSnapshot.cs
 │
-├── Interfaces/                                 [16 contrats]
-│   ├── IAccountService.cs
-│   ├── IAdminService.cs
-│   ├── ICartService.cs
-│   ├── ICloudflareAiClient.cs
-│   ├── IHomeMediaService.cs
-│   ├── IMagicSessionContextStore.cs
-│   ├── INeedInterpreter.cs
-│   ├── INewsletterService.cs
-│   ├── IOrderService.cs
-│   ├── IProductSelector.cs
-│   ├── IProductService.cs
-│   ├── IRecommendationAssembler.cs
-│   ├── ITechZoneMagicService.cs
-│   └── IVisitorService.cs
+├── Infrastructure/
+│   └── FeatureViewLocationExpander.cs          Résolution des vues par feature
+│
+├── Interfaces/                                 [14 contrats, par feature]
+│   ├── Accounts/IAccountService.cs
+│   ├── Admin/IAdminService.cs
+│   ├── Cart/ICartService.cs
+│   ├── Home/IHomeMediaService.cs
+│   ├── Newsletter/INewsletterService.cs
+│   ├── Orders/IOrderService.cs
+│   ├── Products/IProductService.cs
+│   ├── TechZoneMagic/
+│   │   ├── ICloudflareAiClient.cs
+│   │   ├── IMagicSessionContextStore.cs
+│   │   ├── INeedInterpreter.cs
+│   │   ├── IProductSelector.cs
+│   │   ├── IRecommendationAssembler.cs
+│   │   └── ITechZoneMagicService.cs
+│   └── Visitors/IVisitorService.cs
 │
 ├── Middleware/
 │   └── VisitorTrackingMiddleware.cs            Suivi visites HTML GET + cookie tz_vid
 │
-├── Models/
+├── Models/                                     [Entités et objets métier, par feature]
+│   ├── Accounts/
+│   │   └── ApplicationUser.cs                  IdentityUser + FirstName/LastName/ProfilePictureUrl/Cart/Orders
+│   ├── Cart/                                   Cart, CartItem, AddToCartStatus, CartOperationStatus, CartBatchAddResult
+│   ├── Categories/Category.cs                  Id, Name (unique), Description, ImageUrl
+│   ├── Consent/CookieConsentRecord.cs          Consentement par VisitorId (unique)
+│   ├── Home/HomeMedia.cs                       Hero vidéo/poster, promo, produit hero/deal, deal métadonnées
+│   ├── Newsletter/NewsletterSubscriber.cs      E-mail unique, source, IP, UA, IsActive
+│   ├── Orders/                                 Order, OrderItem, statuts, PlaceOrderRequest, OrderPlacementResult…
+│   ├── Products/Product.cs                     Name, Description, Price, Stock, ImageUrl, SalesCount, CreatedAt
 │   ├── Recommendations/
 │   │   ├── AiContracts.cs                      CloudflareAiRequest/Result, AiSelectionResponse, codes d'erreur
-│   │   └── MagicModels.cs                      MagicRequest, NeedProfile, ProductCandidate, RecommendationResult,
-│   │                                           MagicAdjustment*, MagicSessionContext
-│   ├── ApplicationUser.cs                      IdentityUser + FirstName/LastName/ProfilePictureUrl/Cart/Orders
-│   ├── Category.cs                             Id, Name (unique), Description, ImageUrl
-│   ├── Product.cs                              Name, Description, Price, Stock, ImageUrl, SalesCount, CreatedAt
-│   ├── Cart.cs / CartItem.cs                   Panier 1–1 + lignes uniques (CartId, ProductId)
-│   ├── Order.cs / OrderItem.cs                 Commande + snapshot des lignes
-│   ├── HomeMedia.cs                            Hero vidéo/poster, promo, produit hero/deal, deal métadonnées
-│   ├── NewsletterSubscriber.cs                 E-mail unique, source, IP, UA, IsActive
-│   ├── SiteVisit.cs                            Visite (visiteur, page, appareil, navigateur, pays…)
-│   ├── CookieConsentRecord.cs                  Consentement par VisitorId (unique)
-│   ├── PagedResult.cs / OrderHistoryPage.cs    Pagination
-│   ├── PlaceOrderRequest.cs / OrderPlacementResult.cs
-│   ├── CartBatchAddResult.cs
-│   ├── AdminDefaults.cs                        Constantes admin (⚠️ identifiants en clair)
-│   └── *.cs                                    Enums (OrderStatus, PaymentMethod, PaymentStatus, AddToCartStatus…)
+│   │   └── MagicModels.cs                      MagicRequest, NeedProfile, ProductCandidate, RecommendationResult…
+│   ├── Shared/                                 AdminDefaults, ErrorViewModel, PagedResult, OrderHistoryPage
+│   └── Visitors/SiteVisit.cs                   Visite (visiteur, page, appareil, navigateur, pays…)
 │
 ├── Options/
-│   ├── CloudflareAiOptions.cs                  Enabled, AccountId, ApiToken, Model, BaseUrl, Timeout
-│   ├── CloudflareAiOptionsValidator.cs         Validation au démarrage
-│   └── TechZoneMagicOptions.cs                 Candidats, recommandations, dépassement, longueurs, temperature
+│   └── TechZoneMagic/
+│       ├── CloudflareAiOptions.cs              Enabled, AccountId, ApiToken, Model, BaseUrl, Timeout
+│       ├── CloudflareAiOptionsValidator.cs     Validation au démarrage
+│       └── TechZoneMagicOptions.cs             Candidats, recommandations, dépassement, longueurs, temperature
 │
-├── Services/
-│   ├── AccountService.cs                       Register, GetById, UpdateProfile
-│   ├── AdminService.cs                         Dashboard, produits, catégories, commandes, clients
-│   ├── CartService.cs                          GetCart, Add, UpdateQuantity, RemoveItem
-│   ├── CloudflareAiClient.cs                   Client HTTP Workers AI (URL, Bearer, timeout, erreurs)
-│   ├── FrenchIdentityErrorDescriber.cs         Messages Identity FR
-│   ├── HomeMediaService.cs                     Get/Update médias accueil
-│   ├── MagicSessionContextStore.cs             Contexte TechZoneMagic en session (validation + owner)
-│   ├── NeedInterpreter.cs                      Normalisation, catégorie (synonymes), budget (regex)
-│   ├── NewsletterService.cs                    Subscribe, GetSubscribers, Delete
-│   ├── OrderService.cs                         PlaceOrder (transaction sérialisable), GetOrders, GetOrder
-│   ├── ProductSelector.cs                      Filtre + scoring des candidats
-│   ├── ProductService.cs                       GetProducts, GetCategories, counts, price range, GetById
-│   ├── RecommendationAssembler.cs              Prompt JSON strict + validation de la sélection IA
-│   ├── TechZoneMagicService.cs                 Orchestration IA, ajustements, recalcul total, fallback
-│   ├── TextNormalizer.cs                       Normalisation/anti-injection/troncature
-│   └── VisitorService.cs                       TrackVisit, SaveConsent, GetVisitors, GetStats
+├── Services/                                   [Implémentations métier, par feature]
+│   ├── Accounts/                               AccountService, FrenchIdentityErrorDescriber
+│   ├── Admin/AdminService.cs                   Dashboard, produits, catégories, commandes, clients
+│   ├── Cart/CartService.cs                     GetCart, Add, UpdateQuantity, RemoveItem
+│   ├── Home/HomeMediaService.cs                Get/Update médias accueil
+│   ├── Newsletter/NewsletterService.cs         Subscribe, GetSubscribers, Delete
+│   ├── Orders/OrderService.cs                  PlaceOrder (transaction sérialisable), GetOrders, GetOrder
+│   ├── Products/ProductService.cs              GetProducts, GetCategories, counts, price range, GetById
+│   ├── TechZoneMagic/                          CloudflareAiClient, MagicSessionContextStore, NeedInterpreter,
+│   │                                           ProductSelector, RecommendationAssembler, TechZoneMagicService,
+│   │                                           TextNormalizer
+│   └── Visitors/VisitorService.cs              TrackVisit, SaveConsent, GetVisitors, GetStats
 │
 ├── TechZone.Tests/                             [xUnit — 64 tests]
 │   ├── Controllers/CartControllerTests.cs
-│   ├── Services/CloudflareAiClientTests.cs
-│   ├── Services/MagicSessionContextStoreTests.cs
-│   ├── Services/NeedInterpreterTests.cs
-│   ├── Services/ProductSelectorTests.cs
-│   ├── Services/RecommendationAssemblerTests.cs
-│   ├── Services/TechZoneMagicServiceTests.cs
+│   ├── Services/                               CloudflareAiClient, MagicSessionContextStore, NeedInterpreter,
+│   │                                           ProductSelector, RecommendationAssembler, TechZoneMagicService
 │   ├── Support/{FakeCartService, FakeCloudflareAiClient, FakeProductService,
 │   │            MagicStages, RecordingHttpMessageHandler, RecordingLogger}.cs
 │   ├── ViewModels/CartViewModelTests.cs
@@ -229,25 +222,24 @@ TechZone-AspDotNes/
 │   ├── CategoryNavViewComponent.cs             Navigation catégories (cache requête)
 │   └── UserAvatarViewComponent.cs              Avatar utilisateur
 │
-├── ViewModels/
-│   ├── Admin/                                  AdminDashboard, produits, catégories, commandes,
-│   │                                           clients, médias, audience, AdminOperationResult
-│   ├── CartViewModel.cs / CartItemViewModel.cs
-│   ├── CatalogViewModel.cs / CategoryFilterViewModel.cs
-│   ├── CheckoutViewModel.cs
-│   ├── HomeViewModel.cs
-│   ├── LoginViewModel.cs / RegisterViewModel.cs / ProfileViewModel.cs
-│   ├── Order*ViewModel.cs / OrderLabels.cs
-│   ├── ProductCardViewModel.cs / ProductDetailsViewModel.cs
-│   └── TechZoneMagicViewModel.cs               Vues de résultat et d'ajustement
+├── ViewModels/                                 [Modèles d'affichage, par feature]
+│   ├── Accounts/                               Login, Register, Profile
+│   ├── Admin/                                  AdminOperationResult + Dashboard, produits, catégories,
+│   │                                           commandes, clients, médias, abonnés, visiteurs
+│   ├── Cart/                                   CartViewModel, CartItemViewModel
+│   ├── Categories/CategoryFilterViewModel.cs
+│   ├── Home/HomeViewModel.cs
+│   ├── Orders/                                 Checkout, historique, détail, confirmation, résumés, labels
+│   ├── Products/                               CatalogViewModel, ProductCardViewModel, ProductDetailsViewModel
+│   └── TechZoneMagic/TechZoneMagicViewModel.cs Vues de résultat et d'ajustement
 │
 ├── Views/
 │   ├── _ViewImports.cshtml / _ViewStart.cshtml
 │   ├── Account/{AccessDenied,Login,Profile,Register}.cshtml
 │   ├── Cart/Index.cshtml
 │   ├── Home/{Cookies,Index,Privacy}.cshtml
-│   ├── Order/{Checkout,Confirmation,Details,History}.cshtml
-│   ├── Product/{Index,Details,_ProductCard}.cshtml
+│   ├── Orders/{Checkout,Confirmation,Details,History}.cshtml
+│   ├── Products/{Index,Details,_ProductCard}.cshtml
 │   ├── TechZoneMagic/Index.cshtml
 │   └── Shared/
 │       ├── _Layout.cshtml / _Layout.cshtml.css
@@ -273,6 +265,7 @@ TechZone-AspDotNes/
 ├── .env.example                                Modèle de variables
 ├── .gitignore
 ├── appsettings.json / appsettings.Development.json
+├── GlobalUsings.cs                             Usings globaux
 ├── Program.cs                                  DI, Identity, pipeline, session, seed
 ├── TechZone.csproj
 ├── TechZone-AspDotNes.sln                      App + Tests
@@ -342,8 +335,8 @@ TechZone-AspDotNes/
 
 | Sévérité | Problème | Détail |
 |---|---|---|
-| **P0** | Identifiants admin codés en dur | `Models/AdminDefaults.cs:5-7` (`admin@techzone.fr` / `Admin1234`). À déplacer en configuration / user-secrets / variables d'env. |
-| **P0** | Seed de démo exécuté à chaque démarrage, même en production | `Program.cs:104-110` + `DbSeeder.cs` (crée admin, catalogue, 5 clients, 32 commandes). Gater sur `app.Environment.IsDevelopment()`. |
+| **P0** | Identifiants admin codés en dur | `Models/Shared/AdminDefaults.cs:5-7` (`admin@techzone.fr` / `Admin1234`). À déplacer en configuration / user-secrets / variables d'env. |
+| **P0** | Seed de démo exécuté à chaque démarrage, même en production | `Program.cs:104-110` + `Data/Seeders/DbSeeder.cs` (crée admin, catalogue, 5 clients, 32 commandes). Gater sur `app.Environment.IsDevelopment()`. |
 | **P1** | Uploads trop permissifs | Extension + `Content-Type` déclaratif ; **SVG autorisé** (`ProductsController.cs:16-21`, `CategoriesController.cs:15-20`, `HomeMediaController.cs:23-28`) → **XSS stocké** possible. Vérifier les magic-bytes, interdire/neutraliser le SVG, stocker hors `wwwroot`. |
 | **P1** | Pas de rate limiting ni CAPTCHA | Login/inscription/newsletter exposés au brute force et au spam. |
 | **P1** | Pas de vérification e-mail / mot de passe oublié / 2FA | Comptes créés sans confirmation. |
@@ -359,7 +352,7 @@ TechZone-AspDotNes/
 | Sévérité | Problème | Détail / fichier |
 |---|---|---|
 | **P1** | L'annulation de commande ne restitue pas le stock | `AdminService.UpdateOrderAsync` (`AdminService.cs:678-706`) change seulement les statuts. Passer en `Cancelled` devrait ré-incrémenter `Stock` et décrémenter `SalesCount` dans une transaction. |
-| **P1** | Risque de survente (concurrence) | Pas de `RowVersion`/`ConcurrencyToken` sur `Product` ; transaction `Serializable` sans stratégie de retry (`OrderService.cs:20-21`). |
+| **P1** | Risque de survente (concurrence) | Pas de `RowVersion`/`ConcurrencyToken` sur `Product` ; transaction `Serializable` sans stratégie de retry (`Services/Orders/OrderService.cs:18`). |
 | **P1** | Race condition panier | `CartService.AddAsync` read-modify-write sans transaction (`CartService.cs:47-78`). |
 | **P2** | Revenu du dashboard incohérent | `AdminService.GetDashboardAsync` compte les commandes non annulées même impayées (`AdminService.cs:51-53`) alors que `PaymentStatus` existe. Décider : CA = payé ou commandé. |
 | **P2** | `HomeMedia` peut avoir plusieurs lignes | `HomeMediaService.GetAsync` prend la première sans contrainte d'unicité (`HomeMediaService.cs:18-25`). Forcer une ligne unique. |

@@ -1,0 +1,98 @@
+@model FavoritesViewModel
+@{
+    ViewData["Title"] = "Mes favoris";
+}
+
+<div class="shop-page favorites-page">
+    <div class="tz-container">
+        <nav class="cat-breadcrumb" aria-label="Fil d'Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Mes favoris</span>
+        </nav>
+
+        <header class="shop-head">
+            <div>
+                <span class="shop-eyebrow">Votre sélection</span>
+                <h1 class="shop-title">Mes favoris</h1>
+                <p class="shop-lead">
+                    @if (Model.IsEmpty)
+                    {
+                        <text>Retrouvez ici les produits que vous gardez sous la main pour plus tard.</text>
+                    }
+                    else
+                    {
+                        <text>@Model.TotalCount produit(s) enregistré(s) dans vos favoris. Retrouvez-les à tout moment.</text>
+                    }
+                </p>
+            </div>
+
+            <div class="shop-head-aside">
+                @if (!Model.IsEmpty)
+                {
+                    <span class="shop-count"><b>@Model.TotalCount</b> favori(s)</span>
+                }
+                <a class="shop-outline-btn" asp-controller="Product" asp-action="Index">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    Parcourir le catalogue
+                </a>
+            </div>
+        </header>
+
+        @if (TempData["SuccessMessage"] is string successMessage)
+        {
+            <div class="auth-alert is-success" role="status">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="m5 12 4.2 4.2L19 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>@successMessage</span>
+            </div>
+        }
+
+        @if (TempData["ErrorMessage"] is string errorMessage)
+        {
+            <div class="auth-alert is-error" role="alert">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+                    <path d="M12 8v5M12 16.5h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                </svg>
+                <span>@errorMessage</span>
+            </div>
+        }
+
+        @if (Model.IsEmpty)
+        {
+            <div class="cart-empty">
+                <span class="cart-empty-icon" aria-hidden="true">
+                    <svg width="27" height="27" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 20s-7-4.4-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7 2.7C19 15.6 12 20 12 20Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                    </svg>
+                </span>
+                <h2>Aucun favori pour le moment</h2>
+                <p>Ajoutez des produits à vos favoris depuis le catalogue en cliquant sur le cœur d'une fiche produit. Vous les retrouverez ici.</p>
+                <div class="cart-empty-actions">
+                    <a class="cart-cta" asp-controller="Product" asp-action="Index">
+                        Découvrir le catalogue
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </a>
+                    <a class="cart-cta-secondary" asp-controller="Home" asp-action="Index">Retour à l'accueil</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="cat-grid">
+                @foreach (var product in Model.Items)
+                {
+                    <partial name="~/Views/Products/_ProductCard.cshtml" model="product" />
+                }
+            </div>
+        }
+    </div>
+</div>

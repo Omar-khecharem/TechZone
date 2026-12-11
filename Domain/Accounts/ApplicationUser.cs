@@ -18,6 +18,8 @@ namespace TechZone.Domain.Accounts
 
         public global::TechZone.Domain.Cart.Cart? Cart { get; set; }
 
+        public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
+
         public ICollection<Order> Orders { get; set; } = new List<Order>();
     }
 }
