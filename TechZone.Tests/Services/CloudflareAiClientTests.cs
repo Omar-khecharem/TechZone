@@ -1,8 +1,8 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using TechZone.Domain.Recommendations;
+using TechZone.Models.Recommendations;
 using TechZone.Tests.Support;
 
 namespace TechZone.Tests.Services;

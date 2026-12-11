@@ -1230,17 +1230,6 @@
     filter: brightness(1.05);
 }
 
-.adm-btn.is-danger {
-    border-color: #fecaca;
-    background: #fef2f2;
-    color: #b91c1c;
-}
-
-.adm-btn.is-danger:hover {
-    border-color: #fca5a5;
-    background: #fee2e2;
-}
-
 .adm-btn.is-block {
     width: 100%;
     margin-top: 14px;

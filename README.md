@@ -178,15 +178,13 @@ Configuration détaillée : voir [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md).
 
 ## Architecture
 
-L'application suit une **Clean Architecture** en couches, avec une séparation claire entre le domaine métier, la logique applicative, l'infrastructure et la présentation, plus une **Area Admin** isolée.
+L'application suit une architecture **MVC en couches (N-tier)**, avec une séparation claire entre présentation, logique métier et accès aux données, plus une **Area Admin** isolée.
 
 Le patron de conception retenu est le **Modèle-Vue-Contrôleur (MVC)** d'ASP.NET Core :
 
-- le **Domaine** (`Domain/`) regroupe les entités et les règles métier ;
-- l'**Application** (`Application/`) contient les contrats de services, les services métier, les options et les DTO ;
+- le **Modèle** (`Models/`) regroupe les entités et les règles métier ;
 - la **Vue** (`Views/` + `ViewModels/`) affiche les données ;
-- le **Contrôleur** (`Controllers/` + `Areas/Admin/Controllers/`) orchestre les requêtes HTTP ;
-- l'**Infrastructure** (`Infrastructure/`) fournit EF Core, les migrations, le seed, l'IA et Identity.
+- le **Contrôleur** (`Controllers/` + `Areas/Admin/Controllers/`) orchestre les requêtes HTTP.
 
 L'accès aux données repose sur le framework ORM **Entity Framework Core**, via `ApplicationDbContext` : il mappe les entités vers SQL Server et gère les migrations.
 
@@ -208,15 +206,16 @@ L'accès aux données repose sur le framework ORM **Entity Framework Core**, via
 └───────────────────────────────┬──────────────────────────────┘
                                 │ Interfaces
 ┌───────────────────────────────▼──────────────────────────────┐
-│  Application                                                  │
-│  Abstractions • Services • Dtos • Options                     │
+│  Services métier                                              │
 │  Product • Cart • Order • Account • Admin • HomeMedia         │
-│  Favorites • Newsletter • Visitor • TechZoneMagic             │
+│  Newsletter • Visitor • TechZoneMagic • NeedInterpreter       │
+│  ProductSelector • RecommendationAssembler • CloudflareAi     │
 └───────────────────────────────┬──────────────────────────────┘
                                 │ EF Core
 ┌───────────────────────────────▼──────────────────────────────┐
-│  Infrastructure                                               │
-│  Persistence (DbContext, Migrations, Seed) • Ai • Identity    │
+│  Données                                                      │
+│  ApplicationDbContext • Migrations • DbSeeder                 │
+│  ProductCatalogSeeder                                         │
 └───────────────────────────────┬──────────────────────────────┘
                                 │
 ┌───────────────────────────────▼──────────────────────────────┐
@@ -228,18 +227,15 @@ L'accès aux données repose sur le framework ORM **Entity Framework Core**, via
 
 | Couche | Dossier | Responsabilité |
 |---|---|---|
-| Domaine | `Domain/` | Entités EF Core, énumérations, résultats métier, pagination, contrats IA |
-| Application — contrats | `Application/Abstractions/` | Interfaces des services injectés |
-| Application — services | `Application/Services/` | Règles métier, requêtes EF Core, transactions, orchestration IA |
-| Application — DTO | `Application/Dtos/` | DTO et ViewModels du back-office |
-| Application — options | `Application/Options/` | Options fortement typées (TechZoneMagic) |
-| Infrastructure — données | `Infrastructure/Persistence/` | `DbContext`, configuration Fluent API, migrations, seed |
-| Infrastructure — IA | `Infrastructure/Ai/` | Client Cloudflare, options et validation |
-| Infrastructure — Identity | `Infrastructure/Identity/` | Traduction des erreurs Identity |
-| Infrastructure — vues | `Infrastructure/` | `FeatureViewLocationExpander` — résolution des vues par feature |
+| Modèles de domaine | `Models/` | Entités EF Core, énumérations, résultats métier, pagination, contrats IA |
+| Accès aux données | `Data/` | `DbContext`, configuration Fluent API, migrations, seed |
+| Contrats métier | `Interfaces/` | Abstraction des services injectés |
+| Services | `Services/` | Règles métier, requêtes EF Core, transactions, Identity, orchestration IA |
 | Middleware | `Middleware/` | Suivi des visites (`VisitorTrackingMiddleware`) |
+| Options | `Options/` | Options fortement typées (Cloudflare, TechZoneMagic) + validation |
+| Infrastructure | `Infrastructure/` | `FeatureViewLocationExpander` — résolution des vues par feature |
 | Présentation | `Controllers/` + `Areas/Admin/Controllers/` | Orchestration HTTP, validation, redirections, messages flash |
-| ViewModels | `ViewModels/` | Modèles d'affichage, mapping depuis les entités, libellés |
+| ViewModels | `ViewModels/` (+ `Admin/`) | Modèles d'affichage, mapping depuis les entités, libellés |
 | Vues | `Views/` + `Areas/Admin/Views/` | Razor, partials, layouts, composants |
 | Composants | `ViewComponents/` | Panier, avatar utilisateur, navigation par catégories |
 | Assets | `wwwroot/` | CSS, JavaScript, images, uploads, bibliothèques clientes |
@@ -354,41 +350,38 @@ TechZone-AspDotNes/
 │   ├── Products/ProductController.cs   # Catalogue et fiche produit
 │   └── TechZoneMagic/TechZoneMagicController.cs  # Assistant IA + ajustements
 │
-├── Application/                        # Couche applicative
-│   ├── Abstractions/                   # 15 contrats de services (par feature)
-│   │   ├── Accounts/IAccountService.cs
-│   │   ├── Admin/IAdminService.cs
-│   │   ├── Cart/ICartService.cs
-│   │   ├── Favorites/IFavoriteService.cs
-│   │   ├── Home/IHomeMediaService.cs
-│   │   ├── Newsletter/INewsletterService.cs
-│   │   ├── Orders/IOrderService.cs
-│   │   ├── Products/IProductService.cs
-│   │   ├── TechZoneMagic/
-│   │   │   ├── ICloudflareAiClient.cs
-│   │   │   ├── IMagicSessionContextStore.cs
-│   │   │   ├── INeedInterpreter.cs
-│   │   │   ├── IProductSelector.cs
-│   │   │   ├── IRecommendationAssembler.cs
-│   │   │   └── ITechZoneMagicService.cs
-│   │   └── Visitors/IVisitorService.cs
-│   ├── Dtos/Admin/                     # AdminOperationResult + Dashboard, Produits, Catégories,
-│   │                                   # Commandes, Clients, Médias, Abonnés, Visiteurs
-│   ├── Options/TechZoneMagicOptions.cs
-│   └── Services/                       # Implémentations métier (par feature)
-│       ├── Accounts/AccountService.cs
-│       ├── Admin/AdminService.cs
-│       ├── Cart/CartService.cs
-│       ├── Favorites/FavoriteService.cs
-│       ├── Home/HomeMediaService.cs
-│       ├── Newsletter/NewsletterService.cs
-│       ├── Orders/OrderService.cs
-│       ├── Products/ProductService.cs
-│       ├── TechZoneMagic/              # MagicSessionContextStore, NeedInterpreter, ProductSelector,
-│       │                               # RecommendationAssembler, TechZoneMagicService, TextNormalizer
-│       └── Visitors/VisitorService.cs
+├── Data/
+│   ├── Context/ApplicationDbContext.cs # DbContext + Fluent API + contraintes
+│   ├── Migrations/                     # 9 migrations + snapshot
+│   └── Seeders/
+│       ├── DbSeeder.cs                 # Admin, catégories, catalogue legacy, commandes démo
+│       └── ProductCatalogSeeder.cs     # Catalogue réel (catégories + produits)
 │
-├── Domain/                             # Entités et objets métier (par feature)
+├── Infrastructure/
+│   └── FeatureViewLocationExpander.cs  # Résolution des vues par feature
+│
+├── Interfaces/                         # 15 contrats de services (par feature)
+│   ├── Accounts/IAccountService.cs
+│   ├── Admin/IAdminService.cs
+│   ├── Cart/ICartService.cs
+│   ├── Favorites/IFavoriteService.cs
+│   ├── Home/IHomeMediaService.cs
+│   ├── Newsletter/INewsletterService.cs
+│   ├── Orders/IOrderService.cs
+│   ├── Products/IProductService.cs
+│   ├── TechZoneMagic/
+│   │   ├── ICloudflareAiClient.cs
+│   │   ├── IMagicSessionContextStore.cs
+│   │   ├── INeedInterpreter.cs
+│   │   ├── IProductSelector.cs
+│   │   ├── IRecommendationAssembler.cs
+│   │   └── ITechZoneMagicService.cs
+│   └── Visitors/IVisitorService.cs
+│
+├── Middleware/
+│   └── VisitorTrackingMiddleware.cs    # Suivi des visites HTML GET
+│
+├── Models/                             # Entités et objets métier (par feature)
 │   ├── Accounts/ApplicationUser.cs
 │   ├── Cart/                           # Cart, CartItem, *Status, CartBatchAddResult
 │   ├── Categories/Category.cs
@@ -402,19 +395,25 @@ TechZone-AspDotNes/
 │   ├── Shared/                         # AdminDefaults, ErrorViewModel, PagedResult
 │   └── Visitors/SiteVisit.cs
 │
-├── Infrastructure/                     # Adaptateurs techniques
-│   ├── Ai/                             # CloudflareAiClient, CloudflareAiOptions + validator
-│   ├── FeatureViewLocationExpander.cs  # Résolution des vues par feature
-│   ├── Identity/FrenchIdentityErrorDescriber.cs
-│   └── Persistence/
-│       ├── ApplicationDbContext.cs     # DbContext + Fluent API + contraintes
-│       ├── Migrations/                 # 9 migrations + snapshot
-│       └── Seeders/
-│           ├── DbSeeder.cs             # Admin, catégories, catalogue legacy, commandes démo
-│           └── ProductCatalogSeeder.cs # Catalogue réel (catégories + produits)
+├── Options/
+│   └── TechZoneMagic/
+│       ├── CloudflareAiOptions.cs
+│       ├── CloudflareAiOptionsValidator.cs
+│       └── TechZoneMagicOptions.cs
 │
-├── Middleware/
-│   └── VisitorTrackingMiddleware.cs    # Suivi des visites HTML GET
+├── Services/                           # Implémentations métier (par feature)
+│   ├── Accounts/                       # AccountService, FrenchIdentityErrorDescriber
+│   ├── Admin/AdminService.cs
+│   ├── Cart/CartService.cs
+│   ├── Favorites/FavoriteService.cs
+│   ├── Home/HomeMediaService.cs
+│   ├── Newsletter/NewsletterService.cs
+│   ├── Orders/OrderService.cs
+│   ├── Products/ProductService.cs
+│   ├── TechZoneMagic/                  # CloudflareAiClient, MagicSessionContextStore,
+│   │                                   # NeedInterpreter, ProductSelector, RecommendationAssembler,
+│   │                                   # TechZoneMagicService, TextNormalizer
+│   └── Visitors/VisitorService.cs
 │
 ├── TechZone.Tests/                     # Projet de tests xUnit
 │   ├── Controllers/CartControllerTests.cs
@@ -431,6 +430,8 @@ TechZone-AspDotNes/
 │
 ├── ViewModels/                         # Modèles d'affichage (par feature)
 │   ├── Accounts/                       # Login, Register, Profile
+│   ├── Admin/                          # AdminOperationResult + Dashboard, Produits, Catégories,
+│   │                                   # Commandes, Clients, Médias, Abonnés, Visiteurs
 │   ├── Cart/                           # CartViewModel, CartItemViewModel
 │   ├── Categories/CategoryFilterViewModel.cs
 │   ├── Favorites/FavoritesViewModel.cs
@@ -913,7 +914,7 @@ Le fichier `.env` est chargé au démarrage (sans écraser les variables déjà 
 | `20261205160038_AddAudienceTracking` | Visites + consentement cookies |
 | `20261211094448_AddFavorites` | Table `Favorites` + index unique `(UserId, ProductId)` |
 
-Le snapshot courant est `Infrastructure/Persistence/Migrations/ApplicationDbContextModelSnapshot.cs`.
+Le snapshot courant est `Data/Migrations/ApplicationDbContextModelSnapshot.cs`.
 
 ### Commandes utiles
 
@@ -969,7 +970,7 @@ Environ **62 produits** au total (12 de démonstration legacy + 50 produits rée
 | Admin | `admin@techzone.fr` | `Admin1234` |
 | Client démo | `amine.bensalah@example.com` (et 4 autres) | `Client1234` |
 
-> ⚠️ Ces identifiants sont **codés en dur** (`Domain/Shared/AdminDefaults.cs`) à des fins de démonstration. À déplacer en configuration / secrets avant tout déploiement réel.
+> ⚠️ Ces identifiants sont **codés en dur** (`Models/Shared/AdminDefaults.cs`) à des fins de démonstration. À déplacer en configuration / secrets avant tout déploiement réel.
 
 ---
 

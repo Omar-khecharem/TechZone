@@ -1,6 +1,6 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using TechZone.Application.Dtos.Admin;
+using TechZone.ViewModels.Admin;
 
 namespace TechZone.Areas.Admin.Controllers.HomeMedia
 {
@@ -150,7 +150,7 @@ namespace TechZone.Areas.Admin.Controllers.HomeMedia
                 .ToList();
         }
 
-        private static void RestoreExisting(AdminHomeMediaViewModel model, global::TechZone.Domain.Home.HomeMedia existing)
+        private static void RestoreExisting(AdminHomeMediaViewModel model, global::TechZone.Models.Home.HomeMedia existing)
         {
             model.HeroVideoUrl = existing.HeroVideoUrl;
             model.HeroPosterUrl = existing.HeroPosterUrl;

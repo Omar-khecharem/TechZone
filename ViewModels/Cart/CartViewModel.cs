@@ -1,4 +1,4 @@
-﻿namespace TechZone.ViewModels.Cart
+namespace TechZone.ViewModels.Cart
 {
     public class CartViewModel
     {
@@ -12,7 +12,7 @@
 
         public bool IsEmpty => Items.Count == 0;
 
-        public static CartViewModel FromCart(global::TechZone.Domain.Cart.Cart? cart)
+        public static CartViewModel FromCart(global::TechZone.Models.Cart.Cart? cart)
         {
             var items = cart?.Items
                 .OrderBy(item => item.Id)

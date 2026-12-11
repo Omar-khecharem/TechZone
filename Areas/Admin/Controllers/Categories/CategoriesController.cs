@@ -1,6 +1,6 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using TechZone.Application.Dtos.Admin;
+using TechZone.ViewModels.Admin;
 
 namespace TechZone.Areas.Admin.Controllers.Categories
 {
